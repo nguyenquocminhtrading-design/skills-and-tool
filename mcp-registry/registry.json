@@ -1,0 +1,268 @@
+{
+  "version": "2.0",
+  "description": "MCP Server & Agent Hub Registry — Index nhanh để tra cứu MCP server, Skills, Guardrails, Personas, Patterns và Evals theo task type. Full catalog: ../MCP/MCP/README.md",
+  "last_updated": "2026-11-28",
+  "hub_layers": {
+    "guardrails": {
+      "path": "../guardrails/AGENTS.md",
+      "use_when": "Mọi session — kiểm tra hard stops, confirmation rules, data safety và code safety"
+    },
+    "agent_personas": {
+      "path": "../agent-personas/README.md",
+      "use_when": "Cần chọn mindset & vai trò chuyên gia (frontend-specialist, fullstack-architect, ai-expert, devops, technical-writer)"
+    },
+    "prompt_library": {
+      "path": "../prompt-library/SKILL.md",
+      "use_when": "Cần prompt chuẩn cho role, task (code review, bug diagnosis, api design, copy), hoặc multi-step chain"
+    },
+    "cost_optimizer": {
+      "path": "../cost-optimizer/SKILL.md",
+      "use_when": "Chọn model phù hợp ngân sách, tối ưu context window, token budget, caching strategies"
+    },
+    "orchestration_patterns": {
+      "path": "../orchestration-patterns/README.md",
+      "use_when": "Điều phối multi-agent: sequential pipeline, parallel fan-out, critic-reviser, human-in-loop, RAG"
+    },
+    "agent_memory": {
+      "path": "../agent-memory/SKILL.md",
+      "use_when": "Đọc/ghi context dự án, ADR decisions log, bug tracking, user preferences, learned patterns"
+    },
+    "evals": {
+      "path": "../evals/README.md",
+      "use_when": "Kiểm tra chất lượng trước khi bàn giao: code quality, UI design, API design, performance"
+    }
+  },
+  "categories": {
+    "database": {
+      "description": "Kết nối SQL/NoSQL databases",
+      "servers": {
+        "postgresql": {
+          "package": "@modelcontextprotocol/server-postgres",
+          "install": "npx -y @modelcontextprotocol/server-postgres",
+          "env": ["POSTGRES_CONNECTION_STRING"],
+          "use_when": "Cần query, insert, update PostgreSQL",
+          "config_template": "configs/postgres.json"
+        },
+        "sqlite": {
+          "package": "@modelcontextprotocol/server-sqlite",
+          "install": "npx -y @modelcontextprotocol/server-sqlite",
+          "args": ["--db-path", "/path/to/db.sqlite"],
+          "use_when": "Local SQLite database, file-based storage",
+          "config_template": "configs/sqlite.json"
+        },
+        "mysql": {
+          "package": "mysql-mcp-server",
+          "install": "npx -y mysql-mcp-server",
+          "env": ["MYSQL_HOST", "MYSQL_USER", "MYSQL_PASSWORD", "MYSQL_DATABASE"],
+          "use_when": "Kết nối MySQL / MariaDB",
+          "config_template": "configs/mysql.json"
+        }
+      }
+    },
+    "browser_automation": {
+      "description": "Browser control, web scraping, UI testing",
+      "servers": {
+        "playwright": {
+          "package": "@playwright/mcp",
+          "install": "npx -y @playwright/mcp",
+          "use_when": "Browser automation, E2E testing, web scraping cần JS render",
+          "config_template": "configs/playwright.json"
+        },
+        "puppeteer": {
+          "package": "@modelcontextprotocol/server-puppeteer",
+          "install": "npx -y @modelcontextprotocol/server-puppeteer",
+          "use_when": "Screenshot, PDF export, headless Chrome tasks",
+          "config_template": "configs/puppeteer.json"
+        },
+        "firecrawl": {
+          "package": "firecrawl-mcp",
+          "install": "npx -y firecrawl-mcp",
+          "env": ["FIRECRAWL_API_KEY"],
+          "use_when": "Web scraping, structured data extraction từ web pages",
+          "config_template": "configs/firecrawl.json"
+        }
+      }
+    },
+    "files_storage": {
+      "description": "File system, cloud storage access",
+      "servers": {
+        "filesystem": {
+          "package": "@modelcontextprotocol/server-filesystem",
+          "install": "npx -y @modelcontextprotocol/server-filesystem",
+          "args": ["/path/to/allowed/directory"],
+          "use_when": "Read/write local files, directory operations",
+          "config_template": "configs/filesystem.json"
+        },
+        "google-drive": {
+          "package": "@modelcontextprotocol/server-gdrive",
+          "install": "npx -y @modelcontextprotocol/server-gdrive",
+          "env": ["GDRIVE_CLIENT_ID", "GDRIVE_CLIENT_SECRET"],
+          "use_when": "Đọc/ghi Google Drive files, Sheets, Docs",
+          "config_template": "configs/gdrive.json"
+        }
+      }
+    },
+    "api_integrations": {
+      "description": "Third-party API connections",
+      "servers": {
+        "github": {
+          "package": "@modelcontextprotocol/server-github",
+          "install": "npx -y @modelcontextprotocol/server-github",
+          "env": ["GITHUB_TOKEN"],
+          "use_when": "GitHub repos, issues, PRs, code search",
+          "config_template": "configs/github.json"
+        },
+        "notion": {
+          "package": "@modelcontextprotocol/server-notion",
+          "install": "npx -y @modelcontextprotocol/server-notion",
+          "env": ["NOTION_TOKEN"],
+          "use_when": "Notion pages, databases, blocks",
+          "config_template": "configs/notion.json"
+        },
+        "slack": {
+          "package": "@modelcontextprotocol/server-slack",
+          "install": "npx -y @modelcontextprotocol/server-slack",
+          "env": ["SLACK_BOT_TOKEN"],
+          "use_when": "Gửi message, đọc channel Slack",
+          "config_template": "configs/slack.json"
+        }
+      }
+    },
+    "search_web": {
+      "description": "Web search, information retrieval",
+      "servers": {
+        "brave-search": {
+          "package": "@modelcontextprotocol/server-brave-search",
+          "install": "npx -y @modelcontextprotocol/server-brave-search",
+          "env": ["BRAVE_API_KEY"],
+          "use_when": "Web search không cần browser",
+          "config_template": "configs/brave-search.json"
+        },
+        "tavily": {
+          "package": "tavily-mcp",
+          "install": "npx -y tavily-mcp",
+          "env": ["TAVILY_API_KEY"],
+          "use_when": "AI-optimized web search, research tasks",
+          "config_template": "configs/tavily.json"
+        }
+      }
+    },
+    "ai_coding_quality": {
+      "description": "AI-assisted code quality, anti-bloat, review tools",
+      "servers": {
+        "ponytail": {
+          "local": true,
+          "path": "c:/Users/Acer/Desktop/My carrer/skills and tool/ponytail",
+          "use_when": "Code review, anti-bloat check, YAGNI enforcement, senior dev review",
+          "philosophy": "YAGNI → Reuse → Stdlib → Dependency (last resort)",
+          "config_template": "configs/ponytail.json",
+          "note": "Clone từ https://github.com/dietrichgebert/ponytail"
+        }
+      }
+    },
+    "finance_automation": {
+      "description": "Finance, accounting, data analytics tools — từ 100_github_repos",
+      "servers": {
+        "litellm": {
+          "package": "litellm",
+          "install": "pip install litellm",
+          "use_when": "LLM API gateway: OpenAI → Anthropic → Gemini fallback, cost tracking",
+          "ref": "100_github_repos #16 — LLM Gateway",
+          "config_template": "configs/litellm.json"
+        },
+        "qdrant": {
+          "package": "qdrant-client",
+          "install": "pip install qdrant-client",
+          "use_when": "Vector search cho RAG: báo cáo tài chính, hợp đồng, invoice matching",
+          "ref": "100_github_repos #14 — Vector DB",
+          "config_template": "configs/qdrant.json"
+        },
+        "chroma": {
+          "package": "chromadb",
+          "install": "pip install chromadb",
+          "use_when": "Vector DB nhẹ cho prototype RAG finance",
+          "ref": "100_github_repos #13 — Vector DB beginner",
+          "config_template": "configs/chroma.json"
+        }
+      }
+    },
+    "memory_context": {
+      "description": "Agent memory, context management — từ 100_github_repos Phần A",
+      "servers": {
+        "mem0": {
+          "package": "mem0ai",
+          "install": "pip install mem0ai",
+          "use_when": "Long-term agent memory, user preferences, session history",
+          "ref": "100_github_repos #9 — Memory Layer"
+        },
+        "zep": {
+          "package": "zep-python",
+          "install": "pip install zep-python",
+          "use_when": "Fast session memory, entity extraction, rolling summarization",
+          "ref": "100_github_repos #10 — Memory Layer"
+        }
+      }
+    }
+  },
+  "web_design": {
+    "description": "Tools cho web design, component generation, UI testing",
+    "skills": {
+      "shadcn_ui": {
+        "type": "skill_reference",
+        "path": "../web-design-hub/shadcn-reference/components.md",
+        "use_when": "Cần React components: Button, Card, Dialog, Form, Table, Sidebar..."
+      },
+      "animation": {
+        "type": "skill_reference",
+        "path": "../web-design-hub/animation-cheatsheet/README.md",
+        "use_when": "Cần animation/micro-interaction: fade, scroll reveal, stagger, counter"
+      },
+      "color_palette": {
+        "type": "skill_reference",
+        "path": "../web-design-hub/color-tools/palette-guide.md",
+        "use_when": "Cần chọn màu, generate palette, check WCAG contrast"
+      },
+      "figma_to_code": {
+        "type": "skill_reference",
+        "path": "../web-design-hub/figma-to-code/token-guide.md",
+        "use_when": "Cần Figma tokens → CSS variables hoặc multi-framework component"
+      },
+      "design_system": {
+        "type": "skill_reference",
+        "path": "../web-design-hub/design-system-guide/storybook-guide.md",
+        "use_when": "Cần Storybook stories, component docs, visual regression testing"
+      }
+    },
+    "mcp_servers": {
+      "playwright_visual": {
+        "package": "@playwright/mcp",
+        "install": "npx -y @playwright/mcp",
+        "use_when": "Screenshot web page, visual regression compare before/after UI changes",
+        "config_template": "configs/playwright.json"
+      }
+    }
+  },
+  "quick_lookup": {
+    "Kiểm tra an toàn / Hard stops": "hub_layers/guardrails",
+    "Chọn Persona / Chuyên gia": "hub_layers/agent_personas",
+    "Tìm prompt chuẩn / Prompt chain": "hub_layers/prompt_library",
+    "Tối ưu chi phí / Chọn model": "hub_layers/cost_optimizer",
+    "Multi-agent workflow / Pipeline": "hub_layers/orchestration_patterns",
+    "Lưu context / Đọc ADR / Preferences": "hub_layers/agent_memory",
+    "Kiểm tra chất lượng / Checklist": "hub_layers/evals",
+    "Tôi cần query SQL": "categories/database/postgresql hoặc database/sqlite",
+    "Tôi cần crawl web": "categories/browser_automation/firecrawl hoặc browser_automation/playwright",
+    "Tôi cần search internet": "categories/search_web/tavily hoặc search_web/brave-search",
+    "Tôi cần GitHub API": "categories/api_integrations/github",
+    "Tôi cần review code, chống bloat": "categories/ai_coding_quality/ponytail",
+    "Tôi cần RAG trên tài liệu": "categories/finance_automation/qdrant hoặc finance_automation/chroma",
+    "Tôi cần agent memory": "categories/memory_context/mem0 hoặc memory_context/zep",
+    "Tôi cần multi-LLM gateway": "categories/finance_automation/litellm",
+    "Tôi cần React component": "web_design/skills/shadcn_ui",
+    "Tôi cần animation/micro-interaction": "web_design/skills/animation",
+    "Tôi cần chọn màu hoặc palette": "web_design/skills/color_palette",
+    "Tôi cần Figma token hoặc design token": "web_design/skills/figma_to_code",
+    "Tôi cần Storybook hoặc visual regression": "web_design/skills/design_system",
+    "Tôi cần screenshot hoặc compare UI": "web_design/mcp_servers/playwright_visual"
+  }
+}
