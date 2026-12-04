@@ -48,6 +48,9 @@ Thứ tự tra cứu:
 
 | Cần gì | File trong Hub |
 |--------|---------------|
+| Bóc tách ảnh/mockup sang code chuẩn | `vision-to-code/workflow.md` |
+| Bento Grid layout (chuẩn SaaS hiện đại) | `modern-recipes/bento-grid.md` |
+| Pricing Switcher & Logo Marquee | `modern-recipes/saas-interactive-components.md` |
 | shadcn/ui component recipes | `shadcn-reference/components.md` |
 | Figma token → CSS | `figma-to-code/token-guide.md` |
 | Animation / micro-interaction | `animation-cheatsheet/README.md` |
@@ -55,6 +58,7 @@ Thứ tự tra cứu:
 | Design system setup | `design-system-guide/storybook-guide.md` |
 | Visual regression testing | `design-system-guide/visual-regression.md` |
 | Multi-framework codegen | `figma-to-code/mitosis-guide.md` |
+| 3D Product Canvas Scrub (Blender→WebP) | `canvas-3d-scrub/SKILL.md` |
 
 ---
 

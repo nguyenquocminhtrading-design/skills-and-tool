@@ -202,6 +202,62 @@
           "ref": "100_github_repos #10 — Memory Layer"
         }
       }
+    },
+    "essential_dev_tools": {
+      "description": "10 Repositories thiết yếu cho mọi developer (CLI, Git, API, Lint, Search)",
+      "catalog_reference": "../10_essential_dev_repos.md",
+      "tools": {
+        "lazygit": {
+          "package": "lazygit",
+          "install": "winget install jesseduffield.lazygit",
+          "use_when": "Quản lý Git trực quan qua terminal, interactive rebase, stage từng dòng code"
+        },
+        "hoppscotch": {
+          "package": "@hoppscotch/cli",
+          "install": "npm install -g @hoppscotch/cli",
+          "use_when": "Kiểm thử API (REST, GraphQL, WebSocket, SSE) mã nguồn mở thay thế Postman"
+        },
+        "jq": {
+          "package": "jq",
+          "install": "winget install jqlang.jq",
+          "use_when": "Lọc, trích xuất, định dạng JSON trên command line"
+        },
+        "fzf": {
+          "package": "fzf",
+          "install": "winget install junegunn.fzf",
+          "use_when": "Fuzzy finder tìm kiếm file, lịch sử lệnh Ctrl+R tức thì trên terminal"
+        },
+        "biome": {
+          "package": "@biomejs/biome",
+          "install": "npm install -D --save-exact @biomejs/biome",
+          "use_when": "Linter & Formatter Rust siêu tốc thay thế cả ESLint và Prettier"
+        },
+        "act": {
+          "package": "act",
+          "install": "winget install nektos.act",
+          "use_when": "Chạy và debug GitHub Actions pipeline trực tiếp trên máy local qua Docker"
+        },
+        "mitmproxy": {
+          "package": "mitmproxy",
+          "install": "winget install mitmproxy.mitmproxy",
+          "use_when": "Chặn, phân tích và sửa đổi traffic HTTP/HTTPS/WebSocket theo thời gian thực"
+        },
+        "tldr": {
+          "package": "tldr",
+          "install": "npm install -g tldr",
+          "use_when": "Tra cứu ví dụ thực tế của mọi câu lệnh terminal trong 3 giây"
+        },
+        "ripgrep": {
+          "package": "ripgrep",
+          "install": "winget install BurntSushi.ripgrep.MSVC",
+          "use_when": "Tìm kiếm text/regex trong toàn bộ source code với tốc độ nhanh nhất"
+        },
+        "commitizen": {
+          "package": "commitizen",
+          "install": "npm install -g commitizen cz-conventional-changelog",
+          "use_when": "Chuẩn hóa commit message theo chuẩn Conventional Commits và tự động sinh changelog"
+        }
+      }
     }
   },
   "web_design": {
@@ -240,6 +296,62 @@
         "use_when": "Screenshot web page, visual regression compare before/after UI changes",
         "config_template": "configs/playwright.json"
       }
+    },
+    "essential_dev_tools": {
+      "description": "10 Repositories thiết yếu cho mọi developer (CLI, Git, API, Lint, Search)",
+      "catalog_reference": "../10_essential_dev_repos.md",
+      "tools": {
+        "lazygit": {
+          "package": "lazygit",
+          "install": "winget install jesseduffield.lazygit",
+          "use_when": "Quản lý Git trực quan qua terminal, interactive rebase, stage từng dòng code"
+        },
+        "hoppscotch": {
+          "package": "@hoppscotch/cli",
+          "install": "npm install -g @hoppscotch/cli",
+          "use_when": "Kiểm thử API (REST, GraphQL, WebSocket, SSE) mã nguồn mở thay thế Postman"
+        },
+        "jq": {
+          "package": "jq",
+          "install": "winget install jqlang.jq",
+          "use_when": "Lọc, trích xuất, định dạng JSON trên command line"
+        },
+        "fzf": {
+          "package": "fzf",
+          "install": "winget install junegunn.fzf",
+          "use_when": "Fuzzy finder tìm kiếm file, lịch sử lệnh Ctrl+R tức thì trên terminal"
+        },
+        "biome": {
+          "package": "@biomejs/biome",
+          "install": "npm install -D --save-exact @biomejs/biome",
+          "use_when": "Linter & Formatter Rust siêu tốc thay thế cả ESLint và Prettier"
+        },
+        "act": {
+          "package": "act",
+          "install": "winget install nektos.act",
+          "use_when": "Chạy và debug GitHub Actions pipeline trực tiếp trên máy local qua Docker"
+        },
+        "mitmproxy": {
+          "package": "mitmproxy",
+          "install": "winget install mitmproxy.mitmproxy",
+          "use_when": "Chặn, phân tích và sửa đổi traffic HTTP/HTTPS/WebSocket theo thời gian thực"
+        },
+        "tldr": {
+          "package": "tldr",
+          "install": "npm install -g tldr",
+          "use_when": "Tra cứu ví dụ thực tế của mọi câu lệnh terminal trong 3 giây"
+        },
+        "ripgrep": {
+          "package": "ripgrep",
+          "install": "winget install BurntSushi.ripgrep.MSVC",
+          "use_when": "Tìm kiếm text/regex trong toàn bộ source code với tốc độ nhanh nhất"
+        },
+        "commitizen": {
+          "package": "commitizen",
+          "install": "npm install -g commitizen cz-conventional-changelog",
+          "use_when": "Chuẩn hóa commit message theo chuẩn Conventional Commits và tự động sinh changelog"
+        }
+      }
     }
   },
   "quick_lookup": {
@@ -263,6 +375,16 @@
     "Tôi cần chọn màu hoặc palette": "web_design/skills/color_palette",
     "Tôi cần Figma token hoặc design token": "web_design/skills/figma_to_code",
     "Tôi cần Storybook hoặc visual regression": "web_design/skills/design_system",
-    "Tôi cần screenshot hoặc compare UI": "web_design/mcp_servers/playwright_visual"
+    "Tôi cần screenshot hoặc compare UI": "web_design/mcp_servers/playwright_visual",
+    "Tôi cần Git UI terminal": "categories/essential_dev_tools/tools/lazygit",
+    "Tôi cần test API thay Postman": "categories/essential_dev_tools/tools/hoppscotch",
+    "Tôi cần lọc parse JSON command line": "categories/essential_dev_tools/tools/jq",
+    "Tôi cần fuzzy search file/history": "categories/essential_dev_tools/tools/fzf",
+    "Tôi cần lint và format siêu tốc": "categories/essential_dev_tools/tools/biome",
+    "Tôi cần chạy test GitHub Actions local": "categories/essential_dev_tools/tools/act",
+    "Tôi cần bắt phân tích HTTP HTTPS traffic": "categories/essential_dev_tools/tools/mitmproxy",
+    "Tôi cần ví dụ lệnh terminal nhanh": "categories/essential_dev_tools/tools/tldr",
+    "Tôi cần search code regex thần tốc": "categories/essential_dev_tools/tools/ripgrep",
+    "Tôi cần chuẩn hóa commit message": "categories/essential_dev_tools/tools/commitizen"
   }
 }

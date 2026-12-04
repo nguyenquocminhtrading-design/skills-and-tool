@@ -36,6 +36,14 @@ c:\Users\Acer\Desktop\My carrer\skills and tool\
 
 ---
 
+## 🧭 STEP 0.5: Omni-Router Check (Tự Động Bắt Cặp Luồng Xử Lý)
+> Source: `mcp-registry/hub-router.json`
+- Mọi Agent khi nhận yêu cầu phải tra cứu `hub-router.json` để kích hoạt đúng Persona, Recipe, Protocol và Output Template tương ứng.
+- **Quy tắc xuất mã**: Luôn tuân thủ `cost-optimizer/diff-only-protocol.md` (chỉ xuất Git Diff / khối mã neo ngữ cảnh, tuyệt đối không in lại cả file lớn).
+- **Quy tắc đọc tài liệu**: Luôn dùng `skills-index-summary.json` để tra cứu nhanh, không nạp cả file README hàng nghìn dòng.
+
+---
+
 ## ⚡ STEP 1: Ponytail Anti-Bloat Check
 > Source: `ponytail/` — "The best code is the code you never wrote."
 1. **YAGNI** — Có thực sự cần không?

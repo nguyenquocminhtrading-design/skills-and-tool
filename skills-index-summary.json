@@ -1,0 +1,66 @@
+{
+  "version": "1.0",
+  "description": "One-line index tóm tắt nhanh toàn bộ kho tri thức của Hub (Awesome Agent Skills, Codex Rules, Design Styles, MCPs). Agent chỉ nạp file này để tra cứu ID trước khi mở file chi tiết, tiết kiệm 95% token.",
+  "skills_catalog": {
+    "mckinsey-mece": {
+      "name": "McKinsey MECE Framework",
+      "path": "awesome-agent-skills/consulting/mckinsey-mece",
+      "use_for": "Phân tích chiến lược kinh doanh toàn diện, không trùng lặp, không bỏ sót"
+    },
+    "amazon-working-backwards": {
+      "name": "Amazon Working Backwards",
+      "path": "awesome-agent-skills/product/amazon-working-backwards",
+      "use_for": "Viết PR/FAQ, định vị sản phẩm từ điểm nhìn khách hàng trước khi code"
+    },
+    "tesla-first-principles": {
+      "name": "Tesla First Principles Thinking",
+      "path": "awesome-agent-skills/engineering/tesla-first-principles",
+      "use_for": "Bóc tách bài toán về chi phí và chân lý vật lý/kỹ thuật cơ bản nhất để tối ưu đột phá"
+    },
+    "testmu-ai-testing": {
+      "name": "TestMu AI Testing Patterns",
+      "path": "awesome-agent-skills/testing/testmu-ai-testing",
+      "use_for": "Chiến lược kiểm thử tự động, edge cases và regression testing toàn diện"
+    },
+    "supabase-neon-architect": {
+      "name": "Supabase & Neon Postgres Best Practices",
+      "path": "awesome-agent-skills/database/supabase-neon-architect",
+      "use_for": "Thiết kế CSDL quan hệ chuẩn, indexing, RLS security policies và connection pooling"
+    },
+    "vercel-react-best-practices": {
+      "name": "Vercel React 100+ Rules",
+      "path": "installed-codex-skills/vercel-react-best-practices/SKILL.md",
+      "use_for": "Tối ưu hóa hiệu năng React, tránh rò rỉ bộ nhớ, chống re-render thừa"
+    },
+    "design-system-codex": {
+      "name": "Design System Codex Standard",
+      "path": "installed-codex-skills/design-system-codex/SKILL.md",
+      "use_for": "Chuẩn hóa Design Tokens, cấu trúc Component Library cho Codex & Cursor"
+    },
+    "ponytail-audit": {
+      "name": "Ponytail Anti-Bloat Code Auditor",
+      "path": "ponytail/skills/ponytail-audit",
+      "use_for": "Quét toàn bộ dự án tìm code thừa, package thừa, nợ kỹ thuật YAGNI"
+    }
+  },
+  "design_styles_quick": {
+    "glassmorphism": "awesome-design-skills/skills/glassmorphism — Hiệu ứng kính mờ, backdrop-blur, gradient viền sáng",
+    "minimal-spacious": "awesome-design-skills/skills/minimal — Khoảng trắng rộng, chữ typography thanh lịch, không trang trí rườm rà",
+    "modern-saas-bento": "web-design-hub/modern-recipes/bento-grid.md — Bố cục Bento Grid thẻ bài hiện đại phong cách Apple/Linear",
+    "cyberpunk-neon": "awesome-design-skills/skills/cyberpunk — Nền tối tương phản cao, màu neon nổi bật, viền phát sáng",
+    "retro-sega": "awesome-design-skills/skills/sega — Phong cách 8-bit hoài cổ, nút bấm dập nổi pixel"
+  },
+  "essential_dev_tools": {
+    "lazygit": "10_essential_dev_repos.md#1-lazygit — Git TUI quản lý commit, rebase, branch trực quan",
+    "hoppscotch": "10_essential_dev_repos.md#2-hoppscotch — Kiểm thử API mã nguồn mở nhanh gọn thay thế Postman",
+    "jq": "10_essential_dev_repos.md#3-jq — Lọc parse JSON dòng lệnh cho API output",
+    "fzf": "10_essential_dev_repos.md#4-fzf — Fuzzy finder tìm kiếm file và command history tức thì",
+    "biome": "10_essential_dev_repos.md#5-biome — Linter & formatter Rust siêu tốc thay ESLint + Prettier",
+    "act": "10_essential_dev_repos.md#6-act — Chạy debug GitHub Actions pipeline local với Docker",
+    "mitmproxy": "10_essential_dev_repos.md#7-mitmproxy — Bắt và phân tích traffic HTTP/HTTPS theo thời gian thực",
+    "tldr": "10_essential_dev_repos.md#8-tldr-pages — Cẩm nang ví dụ lệnh terminal thực chiến tra trong 3 giây",
+    "ripgrep": "10_essential_dev_repos.md#9-ripgrep — Tìm kiếm regex text trong mã nguồn nhanh nhất thế giới",
+    "commitizen": "10_essential_dev_repos.md#10-commitizen — Chuẩn hóa Conventional Commits và tự sinh changelog"
+  },
+  "quick_navigation_rule": "Nghiêm cấm đọc toàn bộ README.md lớn. Tìm ID trong file này rồi mở thẳng đường dẫn tương ứng!"
+}

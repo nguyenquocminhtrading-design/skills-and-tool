@@ -1,0 +1,91 @@
+{
+  "version": "3.0",
+  "description": "Omni-Guidance Agent Router — Bộ điều phối trung tâm tự động ánh xạ mọi yêu cầu người dùng thành khung hướng dẫn chuẩn mực cho Google Antigravity, OpenAI Codex, Claude Code và Cursor.",
+  "routes": {
+    "web_design_landing_page": {
+      "trigger_keywords": ["design web", "landing page", "saas ui", "portfolio", "giao diện", "bento grid", "frontend"],
+      "protocol": {
+        "step_1_persona": "agent-personas/frontend-specialist.md",
+        "step_2_recipes": "web-design-hub/modern-recipes/bento-grid.md",
+        "step_3_components": "web-design-hub/shadcn-reference/components.md",
+        "step_4_animation": "web-design-hub/animation-cheatsheet/README.md",
+        "step_5_eval": "evals/checklists/ui-design.md",
+        "token_rule": "cost-optimizer/diff-only-protocol.md"
+      }
+    },
+    "vision_mockup_to_code": {
+      "trigger_keywords": ["ảnh thiết kế", "mockup", "dribbble", "figma sang code", "bóc giao diện", "screenshot to code"],
+      "protocol": {
+        "step_1_workflow": "web-design-hub/vision-to-code/workflow.md",
+        "step_2_persona": "agent-personas/frontend-specialist.md",
+        "step_3_token_guide": "web-design-hub/figma-to-code/token-guide.md",
+        "step_4_eval": "evals/checklists/ui-design.md"
+      }
+    },
+    "strategic_business_planning": {
+      "trigger_keywords": ["chiến lược", "kế hoạch kinh doanh", "business plan", "market analysis", "phân tích sản phẩm", "định giá", "working backwards"],
+      "protocol": {
+        "step_1_persona": "agent-personas/strategic-advisor.md",
+        "step_2_framework": "prompt-library/chains/strategic-business-advisory.md",
+        "step_3_skills": "skills-index-summary.json",
+        "step_4_output_template": "evals/templates/executive-artifact-template.md"
+      }
+    },
+    "bug_diagnosis_and_fix": {
+      "trigger_keywords": ["fix bug", "sửa lỗi", "bị lỗi", "timeout", "exception", "debug", "crash"],
+      "protocol": {
+        "step_1_guardrails": "guardrails/hard-stops.md",
+        "step_2_chain": "prompt-library/chains/bug-fix.md",
+        "step_3_yagni": "ponytail/skills/ponytail-review",
+        "step_4_token_prune": "cost-optimizer/context-pruning-rules.md",
+        "step_5_output": "cost-optimizer/diff-only-protocol.md",
+        "step_6_memory_log": "agent-memory/projects/<project>/bugs.md"
+      }
+    },
+    "feature_build_end_to_end": {
+      "trigger_keywords": ["xây dựng tính năng", "thêm feature", "build feature", "tạo endpoint mới", "làm chức năng"],
+      "protocol": {
+        "step_1_persona": "agent-personas/fullstack-architect.md",
+        "step_2_chain": "prompt-library/chains/feature-build.md",
+        "step_3_yagni_check": "ponytail/AGENTS.md",
+        "step_4_eval": "evals/checklists/code-quality.md",
+        "step_5_decision_log": "agent-memory/projects/<project>/decisions.md"
+      }
+    },
+    "external_tool_integration": {
+      "trigger_keywords": ["database", "sql", "crawl", "scrape", "search web", "mcp server", "kết nối bên ngoài"],
+      "protocol": {
+        "step_1_lookup": "mcp-registry/registry.json",
+        "step_2_config_target": "C:/Users/Acer/.gemini/config/mcp_config.json"
+      }
+    },
+    "developer_productivity_tooling": {
+      "trigger_keywords": ["git ui", "lazygit", "test api", "hoppscotch", "parse json", "jq", "fuzzy search", "fzf", "linter", "biome", "github actions local", "act", "proxy", "mitmproxy", "tldr", "ripgrep", "commitizen", "dev tools"],
+      "protocol": {
+        "step_1_catalog": "10_essential_dev_repos.md",
+        "step_2_registry": "mcp-registry/registry.json#essential_dev_tools",
+        "step_3_install_script": "install-essential-tools.ps1"
+      }
+    },
+    "chart_data_visualization": {
+      "trigger_keywords": ["vẽ chart", "vẽ biểu đồ", "plotly", "matplotlib", "seaborn", "data viz", "biểu đồ", "chart"],
+      "protocol": {
+        "step_1_color_gate": "agent-memory/projects/<project>/context.md",
+        "step_1b_color_templates": "🎨 Color Palette Templates – UI UX Master Guide.md",
+        "step_2_standard": "web-design-hub/chart-design-standard/SKILL.md",
+        "step_3_font_guide": "web-design-hub/font-guide/SKILL.md",
+        "step_4_plotly_template": "web-design-hub/chart-design-standard/plotly_template.py",
+        "step_5_matplotlib_template": "web-design-hub/chart-design-standard/matplotlib_template.py"
+      }
+    },
+    "financial_accounting_audit": {
+      "trigger_keywords": ["audit", "kiểm toán", "bctc", "báo cáo tài chính", "kế toán", "fa", "dcf", "fcff", "fcfe", "wacc", "balance sheet", "cash flow", "đối chiếu số liệu", "công thức tài chính"],
+      "protocol": {
+        "step_1_persona": "agent-personas/fa-auditor.md",
+        "step_2_eval": "evals/checklists/financial-audit.md",
+        "step_3_memory": "agent-memory/projects/<project>/context.md"
+      }
+    }
+  },
+  "global_execution_mandate": "Mọi phản hồi phải tuân thủ nghiêm ngặt protocol tương ứng. Nghiêm cấm in lại toàn bộ file nếu chỉ sửa dòng nhỏ (diff-only-protocol)!"
+}
