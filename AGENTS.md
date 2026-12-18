@@ -80,3 +80,6 @@ c:\Users\Acer\Desktop\My carrer\skills and tool\
 
 ## 🔄 Codex & Claude Code Integration
 Codex và Claude Code đọc file này tự động tại workspace root. Mọi agent đều tuân thủ các quy định này.
+
+## Python Environment
+- Prefer installing Python packages into the global/system Python (`python -m pip install ...`) rather than creating per-project `.venv` virtual environments, unless explicitly requested otherwise.

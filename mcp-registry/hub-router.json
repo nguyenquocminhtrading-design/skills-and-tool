@@ -85,6 +85,13 @@
         "step_2_eval": "evals/checklists/financial-audit.md",
         "step_3_memory": "agent-memory/projects/<project>/context.md"
       }
+    },
+    "dof_corporate_report": {
+      "trigger_keywords": ["dof", "báo cáo dof", "báo cáo của dof", "dan on", "dan-d pak", "báo cáo quy trình"],
+      "protocol": {
+        "step_1_template": "evals/templates/dof-report-template.md",
+        "step_2_eval": "evals/checklists/financial-audit.md"
+      }
     }
   },
   "global_execution_mandate": "Mọi phản hồi phải tuân thủ nghiêm ngặt protocol tương ứng. Nghiêm cấm in lại toàn bộ file nếu chỉ sửa dòng nhỏ (diff-only-protocol)!"
