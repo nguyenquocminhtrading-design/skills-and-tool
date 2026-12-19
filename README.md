@@ -1,321 +1,846 @@
-# 🧠 Agent Intelligence Hub (16-Layer Skill & MCP Hub)
+# Trung tâm trí tuệ tác tử - README vận hành
 
-> **Single Source of Truth** cho tất cả Skills, MCP Servers, Agent Personas, Guardrails, Prompts, Orchestration Patterns và Evals.
-> Tự động kích hoạt cho **Google Antigravity**, **OpenAI Codex**, và **Claude Code**.
+Kho mã nguồn này là một **trung tâm vận hành tác tử**: gồm rào chắn, bộ định tuyến, vai trò, chuỗi prompt, kỹ năng chuyên môn, bộ nhớ dự án, registry MCP, xác thực và cổng đánh giá.
 
----
+README này mô tả:
 
-## 🧭 Mục lục
-1. [Tổng Quan Kiến Trúc 16 Tầng](#-tổng-quan-kiến-trúc-16-tầng)
-2. [Chi Tiết Từng Thư Mục: File Nào Làm Gì & Hướng Dẫn AI Như Thế Nào](#-chi-tiết-từng-thư-mục-file-nào-làm-gì--hướng-dẫn-ai-như-thế-nào)
-   - [Tầng 1: guardrails/ — Lá Chắn An Toàn](#tầng-1-guardrails--lá-chắn-an-toàn)
-   - [Tầng 2: ponytail/ — Triết Lý Chống Phình Code (YAGNI)](#tầng-2-ponytail--triết-lý-chống-phình-code-yagni)
-   - [Tầng 3: agent-personas/ — Đóng Vai Chuyên Gia](#tầng-3-agent-personas--đóng-vai-chuyên-gia)
-   - [Tầng 4: cost-optimizer/ — Tiết Kiệm Chi Phí & Token](#tầng-4-cost-optimizer--tiết-kiệm-chi-phí--token)
-   - [Tầng 5: prompt-library/ — Thư Viện Prompt & Chuỗi Nhiệm Vụ](#tầng-5-prompt-library--thư-viện-prompt--chuỗi-nhiệm-vụ)
-   - [Tầng 6: orchestration-patterns/ — Mô Hình Phối Hợp Multi-Agent](#tầng-6-orchestration-patterns--mô-hình-phối-hợp-multi-agent)
-   - [Tầng 7: web-design-hub/ — Cỗ Máy Thiết Kế Web](#tầng-7-web-design-hub--cỗ-máy-thiết-kế-web)
-   - [Tầng 8: awesome-agent-skills/ — Phương Pháp Luận Chuẩn Quốc Tế](#tầng-8-awesome-agent-skills--phương-pháp-luận-chuẩn-quốc-tế)
-   - [Tầng 9: agent-skills/ — Kỹ Năng Lập Trình Frontend & Vercel](#tầng-9-agent-skills--kỹ-năng-lập-trình-frontend--vercel)
-   - [Tầng 10: installed-codex-skills/ — Bộ Quy Tắc Cho Codex & Cursor](#tầng-10-installed-codex-skills--bộ-quy-tắc-cho-codex--cursor)
-   - [Tầng 11: awesome-design-skills/ — 50+ Phong Cách Thiết Kế](#tầng-11-awesome-design-skills--50-phong-cách-thiết-kế)
-   - [Tầng 12: mcp-registry/ — Chỉ Mục Tra Cứu Nhanh MCP Server](#tầng-12-mcp-registry--chỉ-mục-tra-cứu-nhanh-mcp-server)
-   - [Tầng 13: MCP/ — Danh Mục Toàn Diện Awesome MCP Servers](#tầng-13-mcp--danh-mục-toàn-diện-awesome-mcp-servers)
-   - [Tầng 14: 100_github_repos...md — Bách Khoa Toàn Thư 100 Repos](#tầng-14-100_github_reposmd--bách-khoa-toàn-thư-100-repos)
-   - [Tầng 15: evals/ — Bộ Tiêu Chuẩn Đánh Giá Nghiệm Thu](#tầng-15-evals--bộ-tiêu-chuẩn-đánh-giá-nghiệm-thu)
-   - [Tầng 16: agent-memory/ — Bộ Nhớ Dự Án & Cá Nhân Hóa](#tầng-16-agent-memory--bộ-nhớ-dự-án--cá-nhân-hóa)
-3. [Quy Trình 8 Bước Tự Động Vận Hành Của Agent](#-quy-trình-8-bước-tự-động-vận-hành-của-agent)
-4. [Hướng Dẫn Sử Dụng Thực Tế Cho Bạn (User Checklist)](#-hướng-dẫn-sử-dụng-thực-tế-cho-bạn-user-checklist)
-5. [Ví Dụ Thực Chiến](#-ví-dụ-thực-chiến)
+- Mỗi thư mục có chức năng gì.
+- Thư mục nào đang hoạt động, thư mục nào không khả dụng.
+- Tác tử đọc và xử lý thông tin theo thứ tự nào.
+- Dữ liệu đi qua các lớp như thế nào.
+- Cách chạy xác thực và cổng eval.
+- Cấu trúc sơ đồ cây và hợp đồng giữa các mô-đun.
 
 ---
 
-## 🏛️ Tổng Quan Kiến Trúc 16 Tầng
+## 1. Nguồn sự thật
 
-```
-<hub-root>
-├── 1. guardrails/                 ← [BẢO VỆ] An toàn, chặn lệnh phá hủy, bảo mật PII/Token
-├── 2. ponytail/                   ← [TỐI GIẢN] YAGNI, chống cài package bừa bãi
-├── 3. agent-personas/             ← [VAI TRÒ] Mindset chuyên gia (Frontend, Architect, DevOps...)
-├── 4. cost-optimizer/             ← [NGÂN SÁCH] Chọn model Flash vs Pro, tối ưu token & cache
-├── 5. prompt-library/             ← [BIỂU MẪU] Prompt chuẩn hóa cho task & chains nhiều bước
-├── 6. orchestration-patterns/     ← [ĐIỀU PHỐI] Pipeline, Fan-out, Critic-Reviser, RAG
-├── 7. web-design-hub/             ← [GIAO DIỆN] shadcn/ui, animation, token Figma, Storybook
-├── 8. awesome-agent-skills/       ← [PHƯƠNG PHÁP] 1,497+ methodology (McKinsey, Amazon, Tesla)
-├── 9. agent-skills/               ← [CODE PRODUCTION] React best practices, Vercel optimization
-├── 10. installed-codex-skills/    ← [CODEX/CURSOR] 100+ Vercel React rules, Design System Codex
-├── 11. awesome-design-skills/     ← [UNAVAILABLE] Không có entry point hoặc nội dung
-├── 12. mcp-registry/              ← [TRA CỨU NHANH] Registry JSON kết nối Postgres, Browser...
-├── 13. MCP/                       ← [UNAVAILABLE] Không có entry point hoặc nội dung
-├── 14. 100_github_repos...md      ← [BÁCH KHOA TOÀN THƯ] Phân tích sâu 100 công cụ AI hàng đầu
-├── 15. evals/                     ← [NGHIỆM THU] Checklists kiểm tra Code, UI, API, Perf
-└── 16. agent-memory/              ← [BỘ NHỚ] Ngữ cảnh dự án, quyết định kiến trúc ADR, Bug log
-```
+Không được suy đoán thư mục gốc hub từ tên máy tính hoặc từ README.
 
----
+Thứ tự nguồn sự thật:
 
-## 📂 Chi Tiết Từng Thư Mục: File Nào Làm Gì & Hướng Dẫn AI Như Thế Nào
+1. [AGENTS.md](./AGENTS.md): chính sách workspace và thứ tự ưu tiên.
+2. [hub-manifest.json](./hub-manifest.json): manifest có thể thực thi, danh sách tầng đang hoạt động/không khả dụng và điểm vào.
+3. [hub-router.json](./mcp-registry/hub-router.json): định tuyến theo ý định, ưu tiên, độ mơ hồ và nhiều ý định.
+4. [skills-index-summary.json](./skills-index-summary.json): index nhanh cho kỹ năng đang hoạt động.
+5. [project-map.json](./agent-memory/project-map.json): ánh xạ bộ nhớ dự án.
+6. File nguồn trong dự án hiện tại: code, config, tests, schema, data.
+
+Quy tắc:
+
+- `hub-manifest.json` quyết định tầng nào có thể tải.
+- `hub-router.json` quyết định giao thức nào cho tác vụ.
+- Nếu manifest đánh dấu không khả dụng, tác tử không được định tuyến vào thư mục đó.
+- Nếu bộ định tuyến tham chiếu file không tồn tại, trình xác thực phải thất bại.
+- Nếu mã nguồn và bộ nhớ xung đột, mã nguồn hiện tại và chỉ dẫn người dùng có ưu tiên cao hơn bộ nhớ cũ.
+- Nếu host không tự động tải `AGENTS.md`, tác tử phải tự resolve manifest và bộ định tuyến.
 
 ---
 
-### Tầng 1: `guardrails/` — Lá Chắn An Toàn
-> **Mục tiêu**: Đảm bảo AI là một trợ lý thông minh nhưng **tuyệt đối không bao giờ làm hỏng hệ điều hành, làm mất dữ liệu hay lộ mã bí mật**.
+## 2. Trạng thái của 16 tầng
 
-* [`AGENTS.md`](./guardrails/AGENTS.md): Bản tổng hợp các lệnh cấm tuyệt đối (Hard Stops) được nạp tự động vào context của Codex/Claude Code ngay khi khởi động.
-* [`hard-stops.md`](./guardrails/hard-stops.md): Định nghĩa danh sách các thao tác **nghiêm cấm AI tự ý thực hiện**: `rm -rf`, `git push origin main`, `git push --force`, `DROP TABLE`, `TRUNCATE`, commit file `.env` hoặc private keys.
-* [`confirmation-required.md`](./guardrails/confirmation-required.md): Định nghĩa các thao tác **bắt buộc phải dừng lại hỏi người dùng và nhận được chữ "yes"**: xóa > 5 file cùng lúc, chạy database migration, đổi git remote, publish package lên npm/pypi, cài package mới.
-* [`data-safety.md`](./guardrails/data-safety.md): Hướng dẫn AI cách bảo vệ dữ liệu nhạy cảm: khóa API keys trong `.env`, không in thông tin người dùng (PII như email, phone, IP) vào console log hoặc file plain-text.
-* [`code-safety.md`](./guardrails/code-safety.md): Quy chuẩn sandbox và thực thi an toàn: không dùng `eval()`, kiểm tra input đầu vào để chống SQL Injection / XSS, kiểm tra code AI sinh ra trước khi chạy.
+| ID | Tầng | Trạng thái | Điểm vào / đường dẫn thực tế | Chức năng |
+|---:|---|---|---|---|
+| 1 | guardrails | đang hoạt động | [guardrails/AGENTS.md](./guardrails/AGENTS.md) | Chặn tuyệt đối, xác nhận, an toàn dữ liệu, an toàn code |
+| 2 | ponytail | đang hoạt động | [ponytail/ponytail/AGENTS.md](./ponytail/ponytail/AGENTS.md) | YAGNI, reuse, stdlib, dependency, anti-bloat |
+| 3 | agent-personas | đang hoạt động | [agent-personas/README.md](./agent-personas/README.md) | Chọn tư duy/chuyên gia cho tác vụ |
+| 4 | cost-optimizer | đang hoạt động | [cost-optimizer/SKILL.md](./cost-optimizer/SKILL.md) | Lựa chọn model, ngân sách token, cache |
+| 5 | prompt-library | đang hoạt động | [prompt-library/SKILL.md](./prompt-library/SKILL.md) | Prompt cho tác vụ, prompt theo vai trò, chuỗi nhiều bước |
+| 6 | orchestration-patterns | đang hoạt động | [orchestration-patterns/README.md](./orchestration-patterns/README.md) | Tuần tự, song song, critic-reviser, con người trong vòng lặp, RAG |
+| 7 | web-design-hub | đang hoạt động | [web-design-hub/SKILL.md](./web-design-hub/SKILL.md) | Quy trình UI, shadcn, animation, Figma, chart |
+| 8 | awesome-agent-skills | đang hoạt động | [awesome-agent-skills/awesome-agent-skills/README.md](./awesome-agent-skills/awesome-agent-skills/README.md) | Catalog kỹ năng chuyên môn |
+| 9 | agent-skills | đang hoạt động | [agent-skills/agent-skills/AGENTS.md](./agent-skills/agent-skills/AGENTS.md) | React, composition, Vercel, kỹ năng deploy |
+| 10 | installed-codex-skills | đang hoạt động | [installed-codex-skills/design-system-codex/SKILL.md](./installed-codex-skills/design-system-codex/SKILL.md) | Kỹ năng Codex đã cài đặt |
+| 11 | awesome-design-skills | không khả dụng | không có điểm vào | Không định tuyến tác tử vào tầng này |
+| 12 | mcp-registry | đang hoạt động | [mcp-registry/registry.json](./mcp-registry/registry.json) | Index MCP nhanh và tra cứu tài nguyên hub |
+| 13 | awesome-mcp-servers | không khả dụng | không có điểm vào | Không định tuyến tác tử vào catalog đầy đủ |
+| 14 | tool-catalog | đang hoạt động | [100_github_repos_chi_tiet_chuc_nang.md](./100_github_repos_chi_tiet_chuc_nang.md) | Catalog 100 tool/repo và tình huống sử dụng |
+| 15 | evals | đang hoạt động | [evals/README.md](./evals/README.md) | Checklist và cổng tự động |
+| 16 | agent-memory | đang hoạt động | [agent-memory/SKILL.md](./agent-memory/SKILL.md) | Sở thích người dùng, ngữ cảnh dự án, quyết định, lỗi |
 
----
+Hai tầng không khả dụng không phải là "placeholder rỗng" được coi như đã có:
 
-### Tầng 2: `ponytail/` — Triết Lý Chống Phình Code (YAGNI)
-> **Mục tiêu**: Ngăn chặn AI viết code phức tạp quá mức, ép AI ưu tiên giải pháp tinh gọn nhất.
-> *"The best code is the code you never wrote." (Dòng code tốt nhất là dòng code bạn không phải viết).*
+- `awesome-design-skills/` không có file điểm vào.
+- `MCP/MCP/` không có file điểm vào.
 
-* [`AGENTS.md`](./ponytail/ponytail/AGENTS.md): Nạp triết lý lười biếng thông minh (Lazy Senior Developer) cho AI.
-* **Quy trình 5 bước kiểm tra trước khi gõ code:**
-  1. **YAGNI (You Aren't Gonna Need It)**: Tính năng này có thực sự cần thiết lúc này không?
-  2. **Reuse**: Trong codebase hoặc trong Hub đã có hàm/component tương tự chưa?
-  3. **Stdlib/Native**: Ngôn ngữ hay nền tảng (JS native, HTML5, CSS native) đã có sẵn tính năng này chưa? (Ví dụ: dùng `<input type="date">` thay vì cài thêm thư viện date picker 200KB; dùng `fetch()` thay vì cài `axios`).
-  4. **Existing Dependency**: Dự án đã có package nào xử lý được việc này chưa?
-  5. **New Dependency**: Cài package mới chỉ là biện pháp đường cùng cuối cùng.
-* Các kỹ năng bổ trợ trong `ponytail/skills/`:
-  - `ponytail-review`: Soi code dưới góc nhìn tinh gọn.
-  - `ponytail-debt`: Đo lường nợ kỹ thuật phát sinh.
-  - `ponytail-audit`: Quét dọn code thừa, file rác.
-
----
-
-### Tầng 3: `agent-personas/` — Đóng Vai Chuyên Gia
-> **Mục tiêu**: Giúp AI đổi góc nhìn và tiêu chuẩn kỹ thuật phù hợp với từng bài toán chuyên môn cụ thể.
-
-* [`README.md`](./agent-personas/README.md): Hướng dẫn kích hoạt và ma trận chọn Persona.
-* [`frontend-specialist.md`](./agent-personas/frontend-specialist.md): Đóng vai Kỹ sư UI/UX thực chiến: ám ảnh về độ mượt, Core Web Vitals (LCP < 2.5s), chuẩn accessibility (WCAG AA), chia nhỏ component có type rõ ràng, luôn code responsive mobile-first.
-* [`fullstack-architect.md`](./agent-personas/fullstack-architect.md): Đóng vai Kiến trúc sư hệ thống: cân nhắc trade-offs, chuẩn hóa RESTful/tRPC API, quan tâm tính toàn vẹn dữ liệu, mô hình C4 và khả năng mở rộng.
-* [`ai-integration-expert.md`](./agent-personas/ai-integration-expert.md): Chuyên gia tích hợp LLM & RAG: chunking dữ liệu chuẩn xác, tối ưu prompt, chống ảo giác (hallucination), quản lý vector database (Qdrant, Chroma).
-* [`technical-writer.md`](./agent-personas/technical-writer.md): Người viết tài liệu kỹ thuật: tạo README dễ đọc, changelog theo chuẩn Keep a Changelog, tài liệu API rõ ràng có ví dụ minh họa.
-* [`roles/senior-dev.md`](./agent-personas/roles/senior-dev.md): Lập trình viên cấp cao: thẳng thắn, tập trung vào tính đúng đắn, luôn viết test case đi kèm, bài trừ code trùng lặp và magic number.
+Nếu sau này có checkout nội dung, phải cập nhật manifest và chạy trình xác thực trước khi đặt trạng thái `active`.
 
 ---
 
-### Tầng 4: `cost-optimizer/` — Tiết Kiệm Chi Phí & Token
-> **Mục tiêu**: Hướng dẫn AI không dùng "dao mổ trâu để giết gà", chọn đúng model rẻ và nhanh nhất mà vẫn bảo đảm chất lượng.
+## 3. Sơ đồ cây repository
 
-* [`SKILL.md`](./cost-optimizer/SKILL.md): Cây quyết định (Decision Tree):
-  - *Tác vụ đơn giản (phân loại, format dữ liệu)* ➔ Dùng model siêu rẻ: Gemini Flash-lite / GPT-4o-mini.
-  - *Tác vụ trung bình (viết component, fix bug, viết tài liệu)* ➔ Dùng Gemini Flash.
-  - *Tác vụ phức tạp (kiến trúc hệ thống, audit bảo mật)* ➔ Dùng Gemini Pro / Claude 3.5 Sonnet / GPT-4o.
-* [`model-comparison.md`](./cost-optimizer/model-comparison.md): Bảng biểu giá chi tiết từng model trên 1 triệu token của Google, OpenAI và Anthropic.
-* [`token-budget-guide.md`](./cost-optimizer/token-budget-guide.md): Quy tắc quản lý context: giữ System Prompt < 500 token, chỉ gửi file code liên quan trực tiếp, tóm tắt lịch sử hội thoại sau mỗi 10 turns.
-* [`caching-strategies.md`](./cost-optimizer/caching-strategies.md): Chiến lược Semantic Cache và Prefix Cache để giảm tối đa chi phí khi prompt lặp lại.
-
----
-
-### Tầng 5: `prompt-library/` — Thư Viện Prompt & Chuỗi Nhiệm Vụ
-> **Mục tiêu**: Cung cấp các khung prompt có cấu trúc chặt chẽ, giúp AI phản hồi chính xác, không thừa từ, không lan man.
-
-* [`SKILL.md`](./prompt-library/SKILL.md): Bảng tra cứu ánh xạ từng task với prompt tương ứng.
-* **Thư mục `tasks/` (Prompt cho nhiệm vụ đơn lẻ):**
-  - [`code-review.md`](./prompt-library/tasks/code-review.md): Soi lỗi theo 4 cấp độ nghiêm trọng (Critical, High, Medium, Low) kèm mã lỗi và giải pháp cụ thể.
-  - [`bug-diagnosis.md`](./prompt-library/tasks/bug-diagnosis.md): Chẩn đoán lỗi theo phương pháp khoa học: Tái hiện ➔ Cô lập ➔ Giả thuyết ➔ Kiểm chứng ➔ Fix tối thiểu ➔ Viết test chặn tái diễn.
-  - [`landing-page-copy.md`](./prompt-library/tasks/landing-page-copy.md): Viết nội dung chuyển đổi cao cho Landing page (Headline 8 từ, Pain points, Social proof, CTA rõ ràng).
-  - [`api-design.md`](./prompt-library/tasks/api-design.md): Soạn thảo hợp đồng API: Resource models, HTTP status codes, schema lỗi chuẩn hóa.
-  - [`refactor-plan.md`](./prompt-library/tasks/refactor-plan.md): Lên kế hoạch tái cấu trúc an toàn: chia nhỏ các bước độc lập và có phương án rollback nếu sự cố.
-* **Thư mục `chains/` (Chuỗi prompt liên hoàn cho nhiệm vụ lớn):**
-  - [`feature-build.md`](./prompt-library/chains/feature-build.md): Chuỗi 5 bước xây dựng tính năng từ đầu: Phân tích User Story ➔ Thiết kế kỹ thuật ➔ Code & Type ➔ Code Review ➔ Viết tài liệu.
-  - [`bug-fix.md`](./prompt-library/chains/bug-fix.md): Chuỗi sửa lỗi có hệ thống: Thu thập dữ liệu ➔ Tìm nguyên nhân gốc ➔ Tạo test case lỗi ➔ Fix ➔ Post-mortem.
-  - [`design-review.md`](./prompt-library/chains/design-review.md): Chuỗi đánh giá thiết kế: Phân tích thị giác ➔ Bóc tách component ➔ Lập lộ trình dựng giao diện ➔ Audit độ tương phản màu sắc.
-
----
-
-### Tầng 6: `orchestration-patterns/` — Mô Hình Phối Hợp Multi-Agent
-> **Mục tiêu**: Hướng dẫn AI cách tự chia nhỏ bài toán khó và phối hợp nhiều tác tử (subagents) một cách khoa học.
-
-* [`README.md`](./orchestration-patterns/README.md): Bản đồ lựa chọn mô hình điều phối.
-* [`patterns/sequential-pipeline.md`](./orchestration-patterns/patterns/sequential-pipeline.md): Đường ống nối tiếp: Kết quả của Agent trước làm đầu vào cho Agent sau (Nghiên cứu ➔ Viết nháp ➔ Biên tập ➔ Xuất bản).
-* [`patterns/parallel-fanout.md`](./orchestration-patterns/patterns/parallel-fanout.md): Tỏa ra song song: Khi cần xử lý N tác vụ độc lập (ví dụ review cùng lúc 10 files hoặc dịch đồng thời 5 thứ tiếng) để tiết kiệm thời gian.
-* [`patterns/critic-reviser.md`](./orchestration-patterns/patterns/critic-reviser.md): Tác tử tạo nháp & Tác tử phản biện: Lặp lại vòng lặp tạo ➔ chấm điểm ➔ sửa chữa cho đến khi đạt điểm tối ưu.
-* [`patterns/human-in-loop.md`](./orchestration-patterns/patterns/human-in-loop.md): Con người kiểm duyệt: Dừng lại xin xác nhận tại các điểm then chốt (xóa file, deploy, thanh toán).
-* [`patterns/rag-enhanced.md`](./orchestration-patterns/patterns/rag-enhanced.md): Tìm kiếm dữ liệu trước khi trả lời: Trích xuất context từ vector DB rồi mới tổng hợp đáp án, tránh bịa đặt.
-
----
-
-### Tầng 7: `web-design-hub/` — Cỗ Máy Thiết Kế Web
-> **Mục tiêu**: Giúp AI tạo ra các website, Landing Page, SaaS Dashboard chuẩn thẩm mỹ hiện đại, đúng responsive và code sạch.
-
-* [`SKILL.md`](./web-design-hub/SKILL.md): Cổng điều hướng toàn bộ công cụ thiết kế web.
-* [`shadcn-reference/components.md`](./web-design-hub/shadcn-reference/components.md): Thư viện mã nguồn mẫu nguyên khối sẵn có cho: Hero Section, Pricing Card, Testimonials, FAQ Accordion, Dashboard Layout.
-* [`animation-cheatsheet/README.md`](./web-design-hub/animation-cheatsheet/README.md): Bí kíp chuyển động: Khi nào dùng CSS transition, anime.js hay Framer Motion; các mẫu scroll reveal, stagger card, counter number.
-* [`color-tools/palette-guide.md`](./web-design-hub/color-tools/palette-guide.md): Hướng dẫn phối màu, tạo bảng màu hài hòa và kiểm tra độ tương phản WCAG (tối thiểu 4.5:1 cho text).
-* [`figma-to-code/token-guide.md`](./web-design-hub/figma-to-code/token-guide.md): Quy trình biến Token thiết kế từ Figma thành biến CSS Variables chuẩn chỉnh.
-* [`figma-to-code/mitosis-guide.md`](./web-design-hub/figma-to-code/mitosis-guide.md): Hướng dẫn viết 1 component duy nhất bằng Mitosis để tự động compile sang React, Vue, Svelte.
-* [`design-system-guide/storybook-guide.md`](./web-design-hub/design-system-guide/storybook-guide.md): Hướng dẫn viết Storybook stories và dùng Playwright để test giao diện chống vỡ layout.
-
----
-
-### Tầng 8: `awesome-agent-skills/` — Phương Pháp Luận Chuẩn Quốc Tế
-> **Mục tiêu**: Nạp kho tri thức hơn 1,497 phương pháp luận thực chiến của các tập đoàn hàng đầu thế giới.
-
-* [`README.md`](./awesome-agent-skills/awesome-agent-skills/README.md): Danh mục tra cứu toàn bộ các kỹ năng nghiệp vụ:
-  - **McKinsey MECE**: Phân tích vấn đề toàn diện, không trùng lặp và không bỏ sót.
-  - **Amazon Working Backwards**: Bắt đầu bằng việc viết bản thông cáo báo chí (PR/FAQ) trước khi code tính năng.
-  - **Tesla First Principles**: Bóc tách vấn đề về chân lý vật lý/kỹ thuật cơ bản nhất để tìm giải pháp đột phá.
-  - **TestMu AI Testing Patterns**: Chiến lược kiểm thử tự động toàn diện.
-  - **Supabase & Neon Best Practices**: Thiết kế kiến trúc cơ sở dữ liệu Postgres chuẩn production.
-
----
-
-### Tầng 9: `agent-skills/` — Kỹ Năng Lập Trình Frontend & Vercel
-> **Mục tiêu**: Cung cấp các best practices chuyên sâu khi lập trình với hệ sinh thái React, Next.js và Vercel.
-
-* Thư mục `skills/react-best-practices/`: Quy chuẩn React hooks, tránh re-render thừa, tách logic ra custom hooks.
-* Thư mục `skills/composition-patterns/`: Mẫu ghép nối component (Compound Components, Render Props).
-* Thư mục `skills/vercel-optimize/`: Tối ưu Core Web Vitals, Edge functions, Static generation (SSG) vs Dynamic (SSR).
-* Thư mục `skills/deploy-to-vercel/`: Quy trình deploy và quản lý môi trường staging/production.
-
----
-
-### Tầng 10: `installed-codex-skills/` — Bộ Quy Tắc Cho Codex & Cursor
-> **Mục tiêu**: Tối ưu riêng cho các tác tử dòng lệnh như OpenAI Codex và Cursor.
-
-* [`design-system-codex/SKILL.md`](./installed-codex-skills/design-system-codex/SKILL.md): Quy tắc xây dựng Design System đồng nhất theo chuẩn Codex.
-* [`vercel-react-best-practices/SKILL.md`](./installed-codex-skills/vercel-react-best-practices/SKILL.md): Bộ sưu tập hơn 100 quy tắc khắt khe của Vercel khi viết code React, giúp tránh lỗi runtime và rò rỉ bộ nhớ.
-
----
-
-### Tầng 11: `awesome-design-skills/` — Không khả dụng
-> **Trạng thái**: Không có nội dung hoặc entry point đã checkout. Hub manifest đánh dấu `unavailable`; không route agent vào layer này.
-
----
-
-### Tầng 12: `mcp-registry/` — Chỉ Mục Tra Cứu Nhanh MCP Server
-> **Mục tiêu**: Bảng tra cứu tốc độ cao (dưới 1 giây) để AI biết cần dùng MCP Server nào cho công việc ngoại vi.
-
-* [`registry.json`](./mcp-registry/registry.json): Tập tin JSON cấu trúc chứa:
-  - Bản đồ nhanh 21 trường hợp thường gặp (`quick_lookup`): Kết nối PostgreSQL, SQLite, Crawl web với Playwright, Search web với Tavily, Tích hợp GitHub...
-  - Hướng dẫn cài đặt (`npx -y ...` hoặc `pip install ...`) và các biến môi trường cần thiết.
-* [`README.md`](./mcp-registry/README.md): Hướng dẫn kích hoạt file config `mcp_config.json`.
-
----
-
-### Tầng 13: `MCP/` — Không khả dụng
-> **Trạng thái**: Không có nội dung hoặc entry point đã checkout. Hub manifest đánh dấu `unavailable`; dùng `mcp-registry/registry.json` làm fast index.
-
----
-
-### Tầng 14: `100_github_repos...md` — Bách Khoa Toàn Thư 100 Repos
-> **Mục tiêu**: Tài liệu phân tích sâu ưu/nhược điểm và kiến trúc của 100 công cụ AI mã nguồn mở nổi tiếng nhất hiện nay.
-
-* [`100_github_repos_chi_tiet_chuc_nang.md`](./100_github_repos_chi_tiet_chuc_nang.md):
-  - *Phần A*: Token Efficiency & Memory (tiktoken, LLMLingua, Mem0, Zep, Letta).
-  - *Phần B*: LLM Gateways & Local Models (LiteLLM, Ollama, llama.cpp, vLLM).
-  - *Phần C*: Agent Frameworks & Skills (CrewAI, LangGraph, AutoGen).
-  - *Phần D*: Coding Agents & Developer Tools.
-  - *Phần E*: RAG, Document Intelligence & Vector DB (Qdrant, Chroma).
-  - *Phần F*: Workflow & Finance Automation.
-
----
-
-### Tầng 15: `evals/` — Bộ Tiêu Chuẩn Đánh Giá Nghiệm Thu
-> **Mục tiêu**: Ngăn chặn AI báo "Xong rồi!" khi code chưa chạy thử hoặc giao diện bị lỗi.
-> **Luật cốt lõi**: Phải đạt **0 Fail (❌)** và không quá **2 Warning (⚠️)** mới được coi là hoàn thành.
-
-* [`README.md`](./evals/README.md): Quy định thang điểm nghiệm thu.
-* [`checklists/code-quality.md`](./evals/checklists/code-quality.md): Checklist chất lượng code: không dùng `any`, hàm < 30 dòng, không magic number, đã bắt lỗi ngoại lệ.
-* [`checklists/ui-design.md`](./evals/checklists/ui-design.md): Checklist giao diện: chuẩn 375px/768px/1280px, không vỡ layout, độ tương phản chữ đạt chuẩn, có loading state.
-* [`checklists/api-design.md`](./evals/checklists/api-design.md): Checklist API: đúng HTTP verbs, validate body bằng Zod, format lỗi đồng nhất.
-* [`checklists/performance.md`](./evals/checklists/performance.md): Checklist tốc độ: LCP < 2.5s, CLS < 0.1, ảnh định dạng WebP/AVIF, không import cả thư viện nặng.
-* [`benchmarks/benchmark-log.md`](./evals/benchmarks/benchmark-log.md): Nhật ký theo dõi điểm số chất lượng qua các đợt kiểm thử.
-
----
-
-### Tầng 16: `agent-memory/` — Bộ Nhớ Dự Án & Cá Nhân Hóa
-> **Mục tiêu**: Giải quyết nhược điểm "hay quên" của LLM giữa các phiên làm việc, giữ vững ngữ cảnh kỹ thuật xuyên suốt.
-
-* [`SKILL.md`](./agent-memory/SKILL.md): Giao thức đọc/ghi bộ nhớ cho Agent.
-* **Thư mục `global/` (Áp dụng cho mọi dự án):**
-  - [`user-preferences.md`](./agent-memory/global/user-preferences.md): Nơi bạn lưu sở thích cá nhân: ngôn ngữ giao tiếp tiếng Việt, code TypeScript, ưu tiên Dark mode, luôn trả lời ngắn gọn.
-  - [`learned-patterns.md`](./agent-memory/global/learned-patterns.md): Nơi lưu các mẹo hoặc pattern lập trình hay mà bạn và AI đã đúc rút được trong quá trình làm việc.
-* **Thư mục `projects/` (Bộ nhớ riêng từng dự án):**
-  - `_TEMPLATE/`: Thư mục mẫu chứa `context.md`, `decisions.md` (ADR), `bugs.md`.
-  - [`projects/ai-cv-generator/`](./agent-memory/projects/ai-cv-generator/): Ví dụ thực tế một dự án có đầy đủ context, quyết định kiến trúc và nhật ký lỗi đã sửa.
-
----
-
-## ⚡ Quy Trình 8 Bước Tự Động Vận Hành Của Agent
-
-Mỗi khi nhận nhiệm vụ, Agent sẽ tự động chạy qua phễu chuẩn 8 bước sau:
-
-```
-[BƯỚC 1: Guardrails Check] 
-   └── Đọc guardrails/hard-stops.md: Tuyệt đối không xóa dữ liệu bừa bãi.
-[BƯỚC 2: Memory Loading]
-   └── Nạp user-preferences.md và context.md của dự án hiện tại.
-[BƯỚC 3: Persona Activation]
-   └── Chọn góc nhìn phù hợp: Frontend Specialist, Architect, hay DevOps...
-[BƯỚC 4: Cost Optimization]
-   └── Chọn model phù hợp độ phức tạp, giữ System Prompt < 500 token.
-[BƯỚC 5: Prompt & Chain]
-   └── Lấy mẫu prompt từ prompt-library/ và mô hình phối hợp từ orchestration-patterns/.
-[BƯỚC 6: Ponytail YAGNI & Implementation]
-   └── Kiểm tra có thực sự cần code/cài thư viện không ➔ Tra cứu Web Design Hub hoặc Agent Skills.
-[BƯỚC 7: Tool & MCP Lookup]
-   └── Tra cứu mcp-registry/registry.json nếu cần kết nối công cụ bên ngoài.
-[BƯỚC 8: Evals & Memory Update]
-   └── Soát lại theo evals/checklists/ ➔ Cập nhật ADR hoặc Bug log vào agent-memory/.
+```text
+<hub-root>/
+|-- AGENTS.md                         # Chính sách workspace, thứ tự ưu tiên, giao thức thực thi
+|-- hub-manifest.json                 # Manifest 16 tầng có thể thực thi
+|-- skills-index-summary.json         # Index kỹ năng nhanh
+|-- verify-hub.ps1                    # Trình xác thực graph/schema/reference
+|-- sync-hub.ps1                      # Đồng bộ repository lồng nhau
+|-- install-essential-tools.ps1       # Cài tool developer tùy chọn
+|-- push_to_github.bat                # Trình hỗ trợ publish repository
+|-- README.md                         # Tài liệu vận hành
+|
+|-- guardrails/
+|   |-- AGENTS.md                     # Điểm vào guardrail
+|   |-- hard-stops.md                 # Các hành động không bao giờ được làm
+|   |-- confirmation-required.md      # Các hành động cần xác nhận của người dùng
+|   |-- data-safety.md                # PII, secret, xử lý dữ liệu
+|   `-- code-safety.md                # Quy tắc thực thi an toàn
+|
+|-- ponytail/
+|   `-- ponytail/                     # Repository lồng nhau
+|       |-- AGENTS.md
+|       `-- skills/
+|           |-- ponytail-review/
+|           |-- ponytail-debt/
+|           `-- ponytail-audit/
+|
+|-- agent-personas/
+|   |-- README.md
+|   |-- frontend-specialist.md
+|   |-- fullstack-architect.md
+|   |-- ai-integration-expert.md
+|   |-- strategic-advisor.md
+|   |-- fa-auditor.md
+|   |-- technical-writer.md
+|   `-- roles/senior-dev.md
+|
+|-- cost-optimizer/
+|   |-- SKILL.md
+|   |-- diff-only-protocol.md
+|   |-- context-pruning-rules.md
+|   |-- token-budget-guide.md
+|   |-- cache-strategies.md
+|   `-- model-comparison.md
+|
+|-- prompt-library/
+|   |-- SKILL.md
+|   |-- tasks/
+|   `-- chains/
+|
+|-- orchestration-patterns/
+|   |-- README.md
+|   `-- patterns/
+|       |-- sequential-pipeline.md
+|       |-- song song-fanout.md
+|       |-- critic-reviser.md
+|       |-- con người trong vòng lặp.md
+|       `-- rag-enhanced.md
+|
+|-- web-design-hub/
+|   |-- SKILL.md
+|   |-- shadcn-reference/
+|   |-- animation-cheatsheet/
+|   |-- color-tools/
+|   |-- figma-to-code/
+|   |-- design-system-guide/
+|   |-- modern-recipes/
+|   |-- vision-to-code/
+|   |-- chart-design-standard/
+|   `-- font-guide/
+|
+|-- awesome-agent-skills/
+|   `-- awesome-agent-skills/          # Repo catalog lồng nhau
+|
+|-- agent-skills/
+|   `-- agent-skills/                  # Repository lồng nhau
+|       `-- skills/
+|           |-- react-best-practices/
+|           |-- composition-patterns/
+|           |-- react-view-transitions/
+|           |-- react-native-skills/
+|           |-- vercel-optimize/
+|           `-- deploy-to-vercel/
+|
+|-- installed-codex-skills/
+|   |-- design-system-codex/
+|   `-- vercel-react-best-practices/
+|
+|-- mcp-registry/
+|   |-- README.md
+|   |-- registry.json
+|   `-- hub-router.json
+|
+|-- evals/
+|   |-- README.md
+|   |-- run-evals.ps1
+|   |-- checklists/
+|   |-- templates/
+|   `-- benchmarks/
+|
+|-- agent-memory/
+|   |-- SKILL.md
+|   |-- project-map.json
+|   |-- resolve-project.ps1
+|   |-- global/
+|   `-- projects/
+|       |-- _TEMPLATE/
+|       |-- ai-cv-generator/
+|       `-- vjc-corporate-fin/
+|
+|-- 10_essential_dev_repos.md
+|-- 100_github_repos_chi_tiet_chuc_nang.md
+|-- TOP_100_GITHUB_REPOS_FOR_AI_AGENT_OPTIMIZATION.md
+`-- Color Palette Templates - UI UX Master Guide.md
 ```
 
 ---
 
-## 👤 Hướng Dẫn Sử Dụng Thực Tế Cho Bạn (User Checklist)
+## 4. Hợp đồng của từng thư mục
 
-Hệ thống đã tự động liên kết hoàn toàn. Bạn chỉ cần thực hiện 3 hành động đơn giản:
+### 4.1. Mặt phẳng điều khiển gốc
 
-### 1. Khi bắt đầu dự án mới
-1. Copy thư mục `agent-memory/projects/_TEMPLATE/` thành `agent-memory/projects/<tên-dự-án>/`.
-2. Điền thông tin cơ bản vào `context.md` (Tech stack, quy ước code).
-3. Chat với AI: *"Hãy đọc context tại `agent-memory/projects/<tên-dự-án>/context.md` và bắt đầu..."*
+#### `AGENTS.md`
 
-### 2. Khi muốn thay đổi thói quen làm việc của AI
-Chỉnh sửa file [`agent-memory/global/user-preferences.md`](./agent-memory/global/user-preferences.md). AI sẽ ghi nhớ vĩnh viễn cho tất cả các phiên chat sau.
+- Chứa chính sách workspace.
+- Định nghĩa thứ tự ưu tiên, quy tắc cứng và giao thức thực thi.
+- Không phải là manifest; không được dùng để phát hiện tầng.
 
-### 3. Kiểm tra và đồng bộ Hub
-* **Kiểm tra trạng thái 16 tầng**:
-  ```powershell
-  powershell -ExecutionPolicy Bypass -File ".\verify-hub.ps1"
-  ```
-* **Kéo cập nhật mới nhất từ GitHub**:
-  ```powershell
-  powershell -ExecutionPolicy Bypass -File ".\sync-hub.ps1"
-  ```
+#### `hub-manifest.json`
+
+- Nguồn sự thật cho trạng thái và điểm vào.
+- `active`: tầng có thể tải.
+- `unavailable`: tầng không được định tuyến.
+- `required_root_files`: file bắt buộc cho trình xác thực.
+- `active_layer_ids`: danh sách tầng đang hoạt động.
+
+#### `mcp-registry/hub-router.json`
+
+- Định tuyến request của người dùng theo keyword và intent.
+- Có `default_route`, `priority`, `ambiguity_policy`, `multi_intent`.
+- Mỗi route trỏ đến file giao thức.
+- Không được tự suy ra route nếu còn mơ hồ.
+
+#### `skills-index-summary.json`
+
+- Index nhanh cho kỹ năng đang hoạt động.
+- Giảm tải context.
+- Không được dùng để thay thế chi tiết kỹ năng khi tác vụ cần quy tắc đầy đủ.
+
+#### `verify-hub.ps1`
+
+- Xác thực manifest, bộ định tuyến, registry, skill index và reference Markdown.
+- Thoát mã khác 0 khi graph thất bại.
+- Không phải hành vi eval; chỉ xác thực cấu trúc và reference.
+
+#### `sync-hub.ps1`
+
+- Đồng bộ repository lồng nhau đã đang hoạt động.
+- Dùng resolve root từ `$MyInvocation.MyCommand.Path`.
+- Không đồng bộ tầng không khả dụng.
+
+### 4.2. An toàn và đơn giản hóa
+
+#### `guardrails/`
+
+Đầu vào:
+
+- Request của người dùng.
+- Các hành động được đề xuất: delete, deploy, database migration, external call, secret handling.
+
+Đầu ra:
+
+- Cho phép / hỏi xác nhận / chặn tuyệt đối.
+
+Hợp đồng:
+
+- Rào chắn có ưu tiên cao hơn vai trò, prompt và cost.
+- Không được bypass bằng cách nói "người dùng đã xác nhận trước".
+- Xác nhận phải xảy ra tại thời điểm hành động.
+
+#### `ponytail/ponytail/`
+
+Đầu vào:
+
+- Thay đổi code hoặc dependency được đề xuất.
+
+Đầu ra:
+
+- Quyết định YAGNI.
+- Gợi ý reuse.
+- Lựa chọn native/stdlib.
+- Lựa chọn dependency hiện có.
+- Dependency mới chỉ là phương án cuối.
+
+Hợp đồng:
+
+- Code review cần phải kiểm tra anti-bloat.
+- Không được cài package mới khi chưa hoàn tất kiểm tra 5 bước.
+
+### 4.3. Lập luận và thực thi
+
+#### `agent-personas/`
+
+Đầu vào:
+
+- Intent của tác vụ.
+
+Đầu ra:
+
+- Vai trò, ưu tiên, góc nhìn review và phong cách giao tiếp.
+
+Hợp đồng:
+
+- Vai trò thay đổi góc nhìn chất lượng, không thay đổi policy an toàn.
+- Vai trò không được overwrite rào chắn.
+- `frontend-specialist` cho UI.
+- `fullstack-architect` cho thiết kế system/API/data.
+- `ai-integration-expert` cho LLM/RAG.
+- `strategic-advisor` cho chiến lược kinh doanh.
+- `fa-auditor` cho kiểm toán tài chính.
+- `technical-writer` cho tài liệu.
+- `roles/senior-dev.md` cho chuẩn code review.
+
+#### `cost-optimizer/`
+
+Đầu vào:
+
+- Độ phức tạp tác vụ.
+- Kích thước context.
+- Khả năng model.
+
+Đầu ra:
+
+- Gợi ý lựa chọn model.
+- Chiến lược pruning context.
+- Quy tắc output diff-only.
+
+Hợp đồng:
+
+- Bộ tối ưu chi phí có ưu tiên thấp hơn safety và correctness.
+- Không được cắt context làm mất bằng chứng.
+- Không được dùng lựa chọn model để bỏ qua xác thực.
+
+#### `prompt-library/`
+
+Đầu vào:
+
+- Loại tác vụ.
+- Vai trò.
+
+Đầu ra:
+
+- Prompt hoặc chuỗi tác vụ.
+
+Hợp đồng:
+
+- `tasks/` cho tác vụ một bước.
+- `chains/` cho tác vụ nhiều bước có thứ tự.
+- Thư viện prompt không thay thế bộ định tuyến.
+- File prompt phải tồn tại và được trình xác thực xác nhận.
+
+#### `orchestration-patterns/`
+
+Đầu vào:
+
+- Đồ thị dependency của tác vụ.
+- Số lượng subtask độc lập.
+- Nhu cầu xác nhận của con người.
+
+Đầu ra:
+
+- Tuần tự pipeline.
+- Fan-out song song.
+- Critic-reviser.
+- Human-in-loop.
+- Quy trình RAG nâng cao.
+
+Hợp đồng:
+
+- Chỉ dùng orchestration khi tác vụ có dependency hoặc tính song song rõ ràng.
+- Không tách tác tử nếu tác vụ có thể xử lý trong một call.
+- Mỗi subtask phải có contract output và bằng chứng.
+
+### 4.4. Kỹ năng chuyên môn
+
+#### `web-design-hub/`
+
+Đầu vào:
+
+- Yêu cầu UI.
+- Mockup.
+- Figma tokens.
+- Yêu cầu chart.
+
+Đầu ra:
+
+- Component recipe.
+- Design tokens.
+- Quyết định animation.
+- Chuẩn chart.
+- Mục tiêu eval UI.
+
+Hợp đồng:
+
+- Tải `SKILL.md` trước.
+- Kiểm tra shadcn/native/Tailwind trước khi custom.
+- Tác vụ UI phải tải checklist eval liên quan.
+- `awesome-design-skills` không được tải vì không khả dụng.
+
+#### `awesome-agent-skills/awesome-agent-skills/`
+
+Đầu vào:
+
+- Tra cứu kỹ năng chuyên môn.
+
+Đầu ra:
+
+- Catalog của kỹ năng tác tử và reference bên ngoài.
+
+Hợp đồng:
+
+- Đây là catalog, không phải engine thực thi kỹ năng.
+- Tác tử chỉ tải chi tiết khi catalog cho thấy kỹ năng phù hợp.
+
+#### `agent-skills/agent-skills/`
+
+Đầu vào:
+
+- Tác vụ React/Next/Vercel.
+
+Đầu ra:
+
+- React best practices.
+- Composition patterns.
+- Hướng dẫn tối ưu/deploy Vercel.
+
+Hợp đồng:
+
+- `AGENTS.md` là điểm vào.
+- Chi tiết kỹ năng được tải theo tác vụ, không tải toàn bộ repo.
+
+#### `installed-codex-skills/`
+
+Đầu vào:
+
+- Tác vụ tương thích Codex/Cursor.
+
+Đầu ra:
+
+- Design-system rules.
+- React best-practice rules.
+
+Hợp đồng:
+
+- Chỉ tải kỹ năng có điểm vào thật.
+- Không có fallback sang tầng không khả dụng.
+
+### 4.5. Công cụ, catalog và MCP
+
+#### `mcp-registry/`
+
+Đầu vào:
+
+- Nhu cầu tích hợp tool.
+- Loại tác vụ.
+
+Đầu ra:
+
+- Ứng viên MCP server.
+- Command package/install.
+- Biến môi trường.
+- Tình huống sử dụng.
+
+Hợp đồng:
+
+- `registry.json` là index nhanh.
+- `hub-router.json` là bộ định tuyến tác vụ.
+- `README.md` mô tả cách dùng.
+- `MCP/MCP` không khả dụng, vì vậy không được reference như catalog đầy đủ.
+
+#### `10_essential_dev_repos.md`
+
+Đầu vào:
+
+- Nhu cầu tool developer.
+
+Đầu ra:
+
+- 10 tool thiết yếu và tình huống sử dụng.
+
+Hợp đồng:
+
+- Đây là catalog gợi ý, không tự động install.
+- Hành động install vẫn phải qua guardrail/xác nhận.
+
+#### `100_github_repos_chi_tiet_chuc_nang.md`
+
+Đầu vào:
+
+- Nhu cầu research/chọn tool.
+
+Đầu ra:
+
+- Catalog sâu và ghi chú kiến trúc.
+
+Hợp đồng:
+
+- Dùng cho research.
+- Không được coi là source có thể thực thi.
+- Không được lấy command package/install mà không kiểm tra registry.
+
+#### `TOP_100_GITHUB_REPOS_FOR_AI_AGENT_OPTIMIZATION.md`
+
+- Catalog tối ưu alternate/top-level.
+- Dùng để đối chiếu khi cần tổng hợp tool/repo.
+- Không thay thế manifest/bộ định tuyến.
+
+### 4.6. Đánh giá và bộ nhớ
+
+#### `evals/`
+
+Đầu vào:
+
+- Output đã hoàn thành.
+- Domain của tác vụ.
+
+Đầu ra:
+
+- Kết quả cổng graph tự động.
+- Kết quả checklist dễ đọc.
+- Bằng chứng benchmark.
+
+Hợp đồng:
+
+- `run-evals.ps1` phải pass.
+- Checklist liên quan phải được tải.
+- `verify-hub.ps1` thất bại thì tác vụ không được đánh dấu hoàn thành.
+- Checklist Markdown không thể override cổng tự động.
+
+#### `agent-memory/`
+
+Đầu vào:
+
+- Tên dự án hoặc đường dẫn workspace chính xác.
+- Sở thích người dùng.
+- Quyết định kiến trúc.
+- Lịch sử lỗi.
+
+Đầu ra:
+
+- Đường dẫn context đã resolve.
+- Đường dẫn quyết định đã resolve.
+- Đường dẫn lỗi đã resolve.
+
+Hợp đồng:
+
+- `project-map.json` là ánh xạ.
+- `resolve-project.ps1` là resolver.
+- Không guess dự án từ tên thư mục.
+- Nếu không resolve được dự án, tác tử phải hỏi người dùng.
+- Bộ nhớ là context, không phải nguồn sự thật khi xung đột với code hiện tại.
 
 ---
 
-## 💡 Ví Dụ Thực Chiến
+## 5. Sơ đồ quy trình: tác tử xử lý request
 
-### Ví Dụ 1: Tạo Giao Diện Landing Page
+```text
+Request của người dùng
+    |
+    v
+[0] Resolve thư mục gốc hub
+    |  - workspace hiện tại
+    |  - $PSScriptRoot
+    |  - không bao giờ assume đường dẫn theo máy
+    v
+[1] Tải chính sách host
+    |  - AGENTS.md
+    |  - chính sách platform/host
+    v
+[2] Xác thực manifest
+    |  - hub-manifest.json
+    |  - tầng đang hoạt động/không khả dụng
+    v
+[3] Tải rào chắn
+    |  - chặn tuyệt đối
+    |  - cần xác nhận
+    |  - an toàn dữ liệu/code
+    v
+[4] Resolve ngữ cảnh dự án
+    |  - sở thích người dùng
+    |  - tên dự án/workspace
+    |  - resolve-project.ps1
+    v
+[5] Định tuyến ý định
+    |  - hub-router.json
+    |  - ưu tiên
+    |  - chính sách mơ hồ
+    |  - nhiều ý định
+    v
+[6] Chọn giao thức
+    |  - vai trò
+    |  - chuỗi prompt
+    |  - kỹ năng chuyên môn
+    |  - MCP/tool
+    v
+[7] Thực thi phạm vi an toàn nhỏ nhất
+    |  - inspect trước mutation
+    |  - bảo toàn dữ liệu
+    |  - apply kiểm tra Ponytail
+    |  - xác thực kết quả chính xác
+    v
+[8] Chạy đánh giá
+    |  - checklist liên quan
+    |  - verify-hub.ps1
+    |  - evals/run-evals.ps1
+    v
+[9] Lưu bằng chứng/bộ nhớ
+    |  - decisions.md
+    |  - bugs.md
+    |  - context.md
+    |  - bằng chứng benchmark
+    v
+Phản hồi cuối
+    - tóm tắt thay đổi
+    - bằng chứng
+    - kết quả kiểm thử
+    - rủi ro còn tồn tại
 ```
-Bạn: "Dùng persona frontend-specialist, tham khảo web-design-hub tạo giúp tui trang Hero section và Pricing table cho SaaS."
 
-AI sẽ tự động:
-1. Nạp agent-personas/frontend-specialist.md để ưu tiên UX, Tailwind, Typescript sạch.
-2. Nạp web-design-hub/shadcn-reference/components.md lấy code mẫu Hero và Pricing.
-3. Thêm animation mượt mà từ web-design-hub/animation-cheatsheet/.
-4. Tự soi lại bảng tiêu chí evals/checklists/ui-design.md để bảo đảm màu tương phản tốt và responsive trên điện thoại trước khi đưa code cho bạn.
-```
+### 5.1. Resolve route
 
-### Ví Dụ 2: Chẩn Đoán Lỗi Database & API
-```
-Bạn: "API get-users phản hồi chậm và thỉnh thoảng trả về lỗi 504. Hãy chẩn đoán giúp tui."
+1. Trích xuất ý định và từ khóa kích hoạt.
+2. Tìm tất cả route khớp.
+3. Nếu một route: chọn route đó.
+4. Nếu nhiều route:
+   - chọn priority cao nhất.
+   - nếu hòa: chọn ý định tường minh.
+   - nếu hòa: chọn độ cụ thể.
+   - nếu tie: chọn route_order.
+   - nếu vẫn mơ hồ: hỏi người dùng.
+5. Nếu nhiều ý định:
+   - tách giao thức.
+   - gộp giao thức theo thứ tự dependency.
+   - hỏi người dùng cho bước phá hủy/không thể hoàn tác.
 
-AI sẽ tự động:
-1. Áp dụng quy trình prompt-library/tasks/bug-diagnosis.md để cô lập nguyên nhân.
-2. Kiểm tra guardrails/hard-stops.md để đảm bảo không chạy query nặng làm sập DB production.
-3. Đề xuất giải pháp index dữ liệu theo triết lý Ponytail YAGNI (sửa tận gốc, không cài thêm thư viện phức tạp).
-4. Lưu bài học kinh nghiệm vào agent-memory/projects/<tên-dự-án>/bugs.md.
-```
+### 5.2. Thứ tự ưu tiên
+
+Thứ tự ưu tiên:
+
+1. Chính sách host/platform và chỉ dẫn hiện tại của người dùng.
+2. Rào chắn cứng và cần xác nhận.
+3. Giao thức do bộ định tuyến chọn.
+4. Ngữ cảnh dự án và nguồn sự thật hiện tại.
+5. Sở thích người dùng.
+6. Vai trò.
+7. Kỹ năng chuyên môn/chuỗi prompt.
+8. Cost optimizer.
+9. Checklist eval.
+
+Quy tắc:
+
+- Quy tắc cao hơn ghi đè quy tắc thấp hơn.
+- Nếu cùng thứ tự ưu tiên, file cụ thể hơn và chỉ dẫn mới hơn thắng.
+- Chặn tuyệt đối không được reinterpret.
+- Tài nguyên thiếu/không khả dụng không được tạo fallback giả.
 
 ---
 
-*Hệ thống được thiết kế và bảo trì tự động tại `<hub-root>`.*
+## 6. Sơ đồ luồng dữ liệu
+
+```text
+Request của người dùng
+    |
+    v
+Ý định + ràng buộc
+    |
+    +--> Quyết định rào chắn
+    |       cho phép / hỏi / dừng
+    |
+    +--> Resolver dự án
+    |       ngữ cảnh dự án / quyết định / lỗi
+    |
+    +--> Bộ định tuyến
+            route + giao thức
+                |
+                +--> Vai trò
+                +--> Chuỗi prompt
+                +--> Kỹ năng chuyên môn
+                +--> Registry MCP/tool
+                +--> Chính sách cost/context
+                |
+                v
+          Kế hoạch thực thi
+                |
+                v
+          Inspect source/data
+                |
+                v
+          Mutation/generation
+                |
+                v
+          Artifact/answer
+                |
+                +--> Checklist liên quan
+                +--> Validator graph
+                +--> Runtime/test/build
+                |
+                v
+          Pass / fail / cannot-measure
+                |
+                +--> pass: phản hồi + bằng chứng
+                +--> fail: fix và chạy lại
+                +--> cannot-measure: nêu giới hạn
+```
+
+### 6.1. Quyền sở hữu dữ liệu
+
+| Dữ liệu | Chủ sở hữu | Đọc bởi | Ghi bởi |
+|---|---|---|---|
+| Sở thích người dùng | `agent-memory/global/user-preferences.md` | Mỗi session | Cập nhật sở thích người dùng/tường minh |
+| Ngữ cảnh dự án | `agent-memory/projects/<project>/context.md` | Tác vụ dự án | Tác tử khi context thay đổi |
+| Nhật ký quyết định | `projects/<project>/decisions.md` | Tác vụ kiến trúc | Tác tử khi có ADR |
+| Nhật ký lỗi | `projects/<project>/bugs.md` | Tác vụ debug | Tác tử khi fix bug không tầm thường |
+| Pattern đã học | `agent-memory/global/learned-patterns.md` | Implementation lặp lại | Tác tử khi pattern reusable tồn tại |
+| Cấu trúc hub | `hub-manifest.json` | Validator/router loader | Người bảo trì |
+| Route tác vụ | `mcp-registry/hub-router.json` | Bộ định tuyến | Người bảo trì |
+| Skill index | `skills-index-summary.json` | Tra cứu skill | Người bảo trì |
+| Kết quả đánh giá | `evals/benchmarks/benchmark-log.md` | Review con người/tác tử | Lần chạy đánh giá tường minh |
+
+### 6.2. Quy tắc an toàn dữ liệu
+
+- Không ghi PII vào log/plain-text.
+- Không hardcode secret.
+- Không overwrite production config.
+- Không clear database/cache khi chưa có xác nhận.
+- Không gửi PII ra external service.
+- Không dùng lossy conversion cho dữ liệu financial/contracts/audit.
+- Input/output phải check type, null, empty, duplicate, boundary.
+- Transaction/rollback cần dùng cho data mutation.
+
+---
+
+## 7. Ma trận tương tác thư mục
+
+| Tác vụ | Đọc trước | Sau đó tải | Sau đó thực thi | Cổng |
+|---|---|---|---|---|
+| Sửa lỗi | `guardrails`, `user-preferences` | bộ định tuyến -> chuỗi bug-fix -> Ponytail | Inspect -> reproduce -> test -> fix | code-quality + cổng eval |
+| Xây dựng tính năng | `manifest`, `guardrails` | vai trò -> chuỗi feature-build -> kỹ năng chuyên môn | Design -> implement -> test | code-quality + cổng eval |
+| Xây dựng UI | `manifest`, `guardrails` | vai trò frontend -> web-design-hub | Component -> responsive -> interaction | ui-design + cổng eval |
+| Mockup sang code | bộ định tuyến | workflow vision-to-code -> vai trò frontend | Inspect mockup -> implement -> compare | ui-design + cổng eval |
+| Kiểm toán tài chính | bộ định tuyến | fa-auditor -> ngữ cảnh dự án -> checklist tài chính | Extract -> reconcile -> explain | financial-audit + cổng eval |
+| Tích hợp external | bộ định tuyến | registry MCP -> safety check | Select tool -> configure -> test | graph + eval liên quan |
+| Tra cứu research/tool | skill index hoặc tool catalog | registry -> detailed catalog | Compare -> recommend | evidence check |
+| Bộ nhớ dự án | resolver dự án | context -> quyết định/lỗi | Use -> update nếu cần | graph + xác thực đường dẫn |
+
+---
+
+## 8. Quy trình xác thực và eval
+
+### 8.1. Xác thực cấu trúc
+
+Chạy:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\verify-hub.ps1
+```
+
+Trình xác thực kiểm tra:
+
+- File root bắt buộc.
+- Điểm vào tầng active.
+- Điểm vào tầng unavailable là null.
+- Cú pháp JSON.
+- Route mặc định.
+- Schema ambiguity/multi-intent của router.
+- Priority route và target protocol.
+- Đường dẫn skill index.
+- Đường dẫn registry.
+- Đường dẫn Acer hardcode.
+- Reference Markdown.
+
+Thoát:
+
+- `0`: graph hợp lệ.
+- `1`: graph không hợp lệ.
+
+### 8.2. Cổng eval tự động
+
+Chạy:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\evals\run-evals.ps1
+```
+
+Cổng:
+
+1. Chạy `verify-hub.ps1`.
+2. Xác nhận checklist bắt buộc tồn tại.
+3. Thoát mã khác 0 khi graph/checklist thất bại.
+
+Cổng eval không thay thế runtime/test/build. Tác vụ code/UI/API/finance cần thêm:
+
+- Command test liên quan.
+- Command build/runtime.
+- Check behavior chính xác.
+- Output bằng chứng.
+
+### 8.3. Resolver dự án
+
+Chạy:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\agent-memory\resolve-project.ps1 -ProjectName ai-cv-generator
+```
+
+Resolver:
+
+- Đọc `project-map.json`.
+- Resolve context/quyết định/lỗi.
+- Thất bại nếu dự án không xác định.
+- Thất bại nếu file ánh xạ bị thiếu.
+- Không đoán dự án.
+
+---
+
+## 9. Quy tắc làm việc của tác tử
+
+1. Resolve root và manifest trước khi tải.
+2. Check rào chắn trước mutation.
+3. Resolve dự án trước khi dùng bộ nhớ dự án.
+4. Định tuyến ý định trước khi tải kỹ năng chuyên môn.
+5. Chỉ tải các file liên quan.
+6. Apply Ponytail 5 bước trước quyết định code/package.
+7. Inspect source, schema, caller, tests và artifact hiện tại.
+8. Dùng phạm vi an toàn nhỏ nhất.
+9. Bảo toàn dữ liệu.
+10. Hỏi xác nhận cho hành động phá hủy hoặc không thể hoàn tác.
+11. Xác thực behavior chính xác, không chỉ build/type-check.
+12. Chạy cổng eval trước khi đánh dấu hoàn thành.
+13. Report bằng chứng, command test và rủi ro còn tồn tại.
+
+---
+
+## 10. Giới hạn hiện tại
+
+- `awesome-design-skills` không khả dụng.
+- `MCP/MCP` không khả dụng.
+- Matching của router hiện tại dựa trên từ khóa; tác tử vẫn cần chính sách mơ hồ.
+- Ánh xạ dự án chỉ có 2 ánh xạ dự án.
+- Cổng eval hiện tại xác thực tồn tại graph/checklist, chưa thay thế trình chạy test của từng dự án.
+- `mcp-registry/registry.json` là index nhanh, không phải catalog MCP đầy đủ.
+- Tự động tải host không được assume; tác tử phải xác thực manifest.
+
+---
+
+## 11. Thêm tầng/tài nguyên mới
+
+Trước khi thêm:
+
+1. Xác định tầng/tài nguyên thuộc nhóm nào.
+2. Thêm điểm vào thật.
+3. Cập nhật `hub-manifest.json`.
+4. Cập nhật `hub-router.json` nếu có route mới.
+5. Cập nhật `skills-index-summary.json` nếu cần tra cứu nhanh.
+6. Cập nhật `mcp-registry/registry.json` nếu có tích hợp tool.
+7. Cập nhật README và checklist liên quan.
+8. Chạy `verify-hub.ps1`.
+9. Chạy `evals/run-evals.ps1`.
+
+Không được:
+
+- Thêm tầng vào README mà không cập nhật manifest.
+- Đặt trạng thái đang hoạt động khi điểm vào không tồn tại.
+- Tham chiếu thư mục không khả dụng như fallback.
+- Hardcode đường dẫn theo máy.
+- Tự động install package nếu chưa qua Ponytail + xác nhận.
