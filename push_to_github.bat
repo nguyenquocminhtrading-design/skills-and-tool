@@ -6,7 +6,11 @@ for %%I in ("%CD%") do set "repo_name=%%~nxI"
 set "repo_url=%repo_name: =-%"
 set "expected_origin=https://github.com/nguyenquocminhtrading-design/%repo_url%.git"
 
-set /p msg="Nhap noi dung commit (neu bo trong se la 'update'): "
+if defined COMMIT_MSG (
+  set "msg=%COMMIT_MSG%"
+) else (
+  set /p msg="Nhap noi dung commit (neu bo trong se la 'update'): "
+)
 if "%msg%"=="" set "msg=update"
 
 git rev-parse --is-inside-work-tree >nul 2>&1
@@ -115,8 +119,7 @@ if errorlevel 1 (
   for /f "delims=" %%U in ('git remote get-url origin') do set "current_origin=%%U"
   if /I not "!current_origin!"=="%expected_origin%" (
     echo [WARN] Origin hien tai: !current_origin!
-    set /p confirm_remote="Doi origin sang %expected_origin%? Nhap yes de xac nhan: "
-    if /I not "!confirm_remote!"=="yes" (
+    if /I not "%CONFIRM_REMOTE%"=="yes" (
       echo [ERROR] Khong doi origin. Dung lai.
       exit /b 1
     )
@@ -125,8 +128,7 @@ if errorlevel 1 (
   )
 )
 
-set /p confirm_push="Ban chac chan muon push main len GitHub? Nhap yes de xac nhan: "
-if /I not "%confirm_push%"=="yes" (
+if /I not "%CONFIRM_PUSH%"=="yes" (
   echo [ERROR] Khong push. Dung lai.
   exit /b 1
 )
