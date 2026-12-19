@@ -102,7 +102,7 @@ Tài liệu này phân tích chi tiết **10 công cụ nguồn mở cốt lõi*
   - Hỗ trợ truyền biến môi trường, secrets và artifacts để debug từng bước mà không cần commit mã giả.
   - Giảm thiểu hoàn toàn chu kỳ "commit test CI ➔ đợi 5 phút ➔ thấy lỗi ➔ sửa ➔ commit lại".
 * **Ứng dụng thực tế & Kết hợp Agent Hub**:
-  - Hỗ trợ persona `agent-personas/devops-sre.md` kiểm tra tính đúng đắn của pipeline CI/CD trước khi xuất mã.
+  - Hỗ trợ persona `agent-personas/technical-writer.md` kiểm tra tài liệu pipeline và quy trình vận hành.
   - Ngăn ngừa việc push commit rác lên remote repository.
 * **Cài đặt nhanh**:
   - Windows: `winget install nektos.act` hoặc `choco install act-cli`

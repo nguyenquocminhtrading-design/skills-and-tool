@@ -20,11 +20,18 @@ LLMs have no persistent memory across sessions. Without explicit context files, 
 ## Session Start Protocol
 ```
 1. Load global/user-preferences.md
-2. Load projects/<current-project>/context.md  
-3. Load projects/<current-project>/decisions.md (if making arch decisions)
-4. Proceed with task
-5. Update context.md if anything important changed
+2. Resolve project with agent-memory/resolve-project.ps1
+3. Load the resolved context.md
+4. Load the resolved decisions.md only when making architectural decisions
+5. Proceed with task
+6. Update context.md if anything important changed
 ```
+
+Project resolution is explicit:
+- Pass `-ProjectName`.
+- Pass `-WorkspacePath` when project-map.json contains an exact workspace match.
+- Otherwise set `AGENT_PROJECT_NAME`.
+- If no project can be resolved, stop and ask the user. Never guess from folder names.
 
 ## Creating a New Project Memory
 ```

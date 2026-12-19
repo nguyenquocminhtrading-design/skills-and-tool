@@ -1,6 +1,6 @@
 {
   "version": "2.0",
-  "description": "MCP Server & Agent Hub Registry — Index nhanh để tra cứu MCP server, Skills, Guardrails, Personas, Patterns và Evals theo task type. Full catalog: ../MCP/MCP/README.md",
+  "description": "MCP Server & Agent Hub Registry — Index nhanh để tra cứu MCP server, Skills, Guardrails, Personas, Patterns và Evals theo task type.",
   "last_updated": "2026-11-28",
   "hub_layers": {
     "guardrails": {
@@ -40,22 +40,19 @@
           "package": "@modelcontextprotocol/server-postgres",
           "install": "npx -y @modelcontextprotocol/server-postgres",
           "env": ["POSTGRES_CONNECTION_STRING"],
-          "use_when": "Cần query, insert, update PostgreSQL",
-          "config_template": "configs/postgres.json"
+          "use_when": "Cần query, insert, update PostgreSQL"
         },
         "sqlite": {
           "package": "@modelcontextprotocol/server-sqlite",
           "install": "npx -y @modelcontextprotocol/server-sqlite",
           "args": ["--db-path", "/path/to/db.sqlite"],
-          "use_when": "Local SQLite database, file-based storage",
-          "config_template": "configs/sqlite.json"
+          "use_when": "Local SQLite database, file-based storage"
         },
         "mysql": {
           "package": "mysql-mcp-server",
           "install": "npx -y mysql-mcp-server",
           "env": ["MYSQL_HOST", "MYSQL_USER", "MYSQL_PASSWORD", "MYSQL_DATABASE"],
-          "use_when": "Kết nối MySQL / MariaDB",
-          "config_template": "configs/mysql.json"
+          "use_when": "Kết nối MySQL / MariaDB"
         }
       }
     },
@@ -65,21 +62,18 @@
         "playwright": {
           "package": "@playwright/mcp",
           "install": "npx -y @playwright/mcp",
-          "use_when": "Browser automation, E2E testing, web scraping cần JS render",
-          "config_template": "configs/playwright.json"
+          "use_when": "Browser automation, E2E testing, web scraping cần JS render"
         },
         "puppeteer": {
           "package": "@modelcontextprotocol/server-puppeteer",
           "install": "npx -y @modelcontextprotocol/server-puppeteer",
-          "use_when": "Screenshot, PDF export, headless Chrome tasks",
-          "config_template": "configs/puppeteer.json"
+          "use_when": "Screenshot, PDF export, headless Chrome tasks"
         },
         "firecrawl": {
           "package": "firecrawl-mcp",
           "install": "npx -y firecrawl-mcp",
           "env": ["FIRECRAWL_API_KEY"],
-          "use_when": "Web scraping, structured data extraction từ web pages",
-          "config_template": "configs/firecrawl.json"
+          "use_when": "Web scraping, structured data extraction từ web pages"
         }
       }
     },
@@ -90,15 +84,13 @@
           "package": "@modelcontextprotocol/server-filesystem",
           "install": "npx -y @modelcontextprotocol/server-filesystem",
           "args": ["/path/to/allowed/directory"],
-          "use_when": "Read/write local files, directory operations",
-          "config_template": "configs/filesystem.json"
+          "use_when": "Read/write local files, directory operations"
         },
         "google-drive": {
           "package": "@modelcontextprotocol/server-gdrive",
           "install": "npx -y @modelcontextprotocol/server-gdrive",
           "env": ["GDRIVE_CLIENT_ID", "GDRIVE_CLIENT_SECRET"],
-          "use_when": "Đọc/ghi Google Drive files, Sheets, Docs",
-          "config_template": "configs/gdrive.json"
+          "use_when": "Đọc/ghi Google Drive files, Sheets, Docs"
         }
       }
     },
@@ -109,22 +101,19 @@
           "package": "@modelcontextprotocol/server-github",
           "install": "npx -y @modelcontextprotocol/server-github",
           "env": ["GITHUB_TOKEN"],
-          "use_when": "GitHub repos, issues, PRs, code search",
-          "config_template": "configs/github.json"
+          "use_when": "GitHub repos, issues, PRs, code search"
         },
         "notion": {
           "package": "@modelcontextprotocol/server-notion",
           "install": "npx -y @modelcontextprotocol/server-notion",
           "env": ["NOTION_TOKEN"],
-          "use_when": "Notion pages, databases, blocks",
-          "config_template": "configs/notion.json"
+          "use_when": "Notion pages, databases, blocks"
         },
         "slack": {
           "package": "@modelcontextprotocol/server-slack",
           "install": "npx -y @modelcontextprotocol/server-slack",
           "env": ["SLACK_BOT_TOKEN"],
-          "use_when": "Gửi message, đọc channel Slack",
-          "config_template": "configs/slack.json"
+          "use_when": "Gửi message, đọc channel Slack"
         }
       }
     },
@@ -135,15 +124,13 @@
           "package": "@modelcontextprotocol/server-brave-search",
           "install": "npx -y @modelcontextprotocol/server-brave-search",
           "env": ["BRAVE_API_KEY"],
-          "use_when": "Web search không cần browser",
-          "config_template": "configs/brave-search.json"
+          "use_when": "Web search không cần browser"
         },
         "tavily": {
           "package": "tavily-mcp",
           "install": "npx -y tavily-mcp",
           "env": ["TAVILY_API_KEY"],
-          "use_when": "AI-optimized web search, research tasks",
-          "config_template": "configs/tavily.json"
+          "use_when": "AI-optimized web search, research tasks"
         }
       }
     },
@@ -152,10 +139,9 @@
       "servers": {
         "ponytail": {
           "local": true,
-          "path": "c:/Users/Acer/Desktop/My carrer/skills and tool/ponytail",
+          "path": "ponytail/ponytail",
           "use_when": "Code review, anti-bloat check, YAGNI enforcement, senior dev review",
           "philosophy": "YAGNI → Reuse → Stdlib → Dependency (last resort)",
-          "config_template": "configs/ponytail.json",
           "note": "Clone từ https://github.com/dietrichgebert/ponytail"
         }
       }
@@ -167,22 +153,19 @@
           "package": "litellm",
           "install": "pip install litellm",
           "use_when": "LLM API gateway: OpenAI → Anthropic → Gemini fallback, cost tracking",
-          "ref": "100_github_repos #16 — LLM Gateway",
-          "config_template": "configs/litellm.json"
+          "ref": "100_github_repos #16 — LLM Gateway"
         },
         "qdrant": {
           "package": "qdrant-client",
           "install": "pip install qdrant-client",
           "use_when": "Vector search cho RAG: báo cáo tài chính, hợp đồng, invoice matching",
-          "ref": "100_github_repos #14 — Vector DB",
-          "config_template": "configs/qdrant.json"
+          "ref": "100_github_repos #14 — Vector DB"
         },
         "chroma": {
           "package": "chromadb",
           "install": "pip install chromadb",
           "use_when": "Vector DB nhẹ cho prototype RAG finance",
-          "ref": "100_github_repos #13 — Vector DB beginner",
-          "config_template": "configs/chroma.json"
+          "ref": "100_github_repos #13 — Vector DB beginner"
         }
       }
     },
@@ -293,8 +276,7 @@
       "playwright_visual": {
         "package": "@playwright/mcp",
         "install": "npx -y @playwright/mcp",
-        "use_when": "Screenshot web page, visual regression compare before/after UI changes",
-        "config_template": "configs/playwright.json"
+        "use_when": "Screenshot web page, visual regression compare before/after UI changes"
       }
     },
     "essential_dev_tools": {

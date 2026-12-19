@@ -19,11 +19,12 @@ Load this skill when you need to:
 | Landing page copy | `tasks/landing-page-copy.md` |
 | API design | `tasks/api-design.md` |
 | Refactor planning | `tasks/refactor-plan.md` |
-| Act as senior dev | `roles/senior-dev.md` |
-| Act as UX designer | `roles/ux-designer.md` |
-| Act as PM | `roles/product-manager.md` |
-| Act as security auditor | `roles/security-auditor.md` |
-| Act as data analyst | `roles/data-analyst.md` |
+| Act as senior dev | [senior-dev.md](../agent-personas/roles/senior-dev.md) |
+| Act as frontend specialist | [frontend-specialist.md](../agent-personas/frontend-specialist.md) |
+| Act as fullstack architect | [fullstack-architect.md](../agent-personas/fullstack-architect.md) |
+| Act as AI integration expert | [ai-integration-expert.md](../agent-personas/ai-integration-expert.md) |
+| Act as finance auditor | [fa-auditor.md](../agent-personas/fa-auditor.md) |
+| Act as strategic advisor | [strategic-advisor.md](../agent-personas/strategic-advisor.md) |
 | Build a feature end-to-end | `chains/feature-build.md` |
 | Fix a bug systematically | `chains/bug-fix.md` |
 | Review UI/UX design | `chains/design-review.md` |

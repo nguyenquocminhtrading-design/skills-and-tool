@@ -4,7 +4,7 @@
 - **Name**: ATS CV Auto Generator — Nguyen Quoc Minh
 - **Type**: Desktop/CLI tool + Streamlit Web UI (không phải SaaS)
 - **Status**: In development (đã chạy được end-to-end, có outputs mẫu cho 3 JD test)
-- **Workspace**: `C:\Users\Acer\Desktop\My carrer\AI CV generator\`
+- **Workspace**: Not recorded; resolve with `agent-memory/resolve-project.ps1 -ProjectName ai-cv-generator`
 
 ## Tech Stack
 - **Language**: Python 3.13 (không TypeScript — project thuần Python)

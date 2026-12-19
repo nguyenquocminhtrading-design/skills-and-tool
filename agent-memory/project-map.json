@@ -1,0 +1,17 @@
+{
+  "version": "1",
+  "projects": {
+    "ai-cv-generator": {
+      "workspace": null,
+      "context": "projects/ai-cv-generator/context.md",
+      "decisions": "projects/ai-cv-generator/decisions.md",
+      "bugs": "projects/ai-cv-generator/bugs.md"
+    },
+    "vjc-corporate-fin": {
+      "workspace": null,
+      "context": "projects/vjc-corporate-fin/context.md",
+      "decisions": null,
+      "bugs": null
+    }
+  }
+}

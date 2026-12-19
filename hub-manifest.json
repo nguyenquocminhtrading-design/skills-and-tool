@@ -1,0 +1,128 @@
+{
+  "version": "4.0",
+  "description": "Source-of-truth for active hub layers and executable validation.",
+  "root": ".",
+  "layers": [
+    {
+      "id": 1,
+      "name": "guardrails",
+      "status": "active",
+      "path": "guardrails",
+      "entry": "guardrails/AGENTS.md"
+    },
+    {
+      "id": 2,
+      "name": "ponytail",
+      "status": "active",
+      "path": "ponytail/ponytail",
+      "entry": "ponytail/ponytail/AGENTS.md"
+    },
+    {
+      "id": 3,
+      "name": "agent-personas",
+      "status": "active",
+      "path": "agent-personas",
+      "entry": "agent-personas/README.md"
+    },
+    {
+      "id": 4,
+      "name": "cost-optimizer",
+      "status": "active",
+      "path": "cost-optimizer",
+      "entry": "cost-optimizer/SKILL.md"
+    },
+    {
+      "id": 5,
+      "name": "prompt-library",
+      "status": "active",
+      "path": "prompt-library",
+      "entry": "prompt-library/SKILL.md"
+    },
+    {
+      "id": 6,
+      "name": "orchestration-patterns",
+      "status": "active",
+      "path": "orchestration-patterns",
+      "entry": "orchestration-patterns/README.md"
+    },
+    {
+      "id": 7,
+      "name": "web-design-hub",
+      "status": "active",
+      "path": "web-design-hub",
+      "entry": "web-design-hub/SKILL.md"
+    },
+    {
+      "id": 8,
+      "name": "awesome-agent-skills",
+      "status": "active",
+      "path": "awesome-agent-skills/awesome-agent-skills",
+      "entry": "awesome-agent-skills/awesome-agent-skills/README.md"
+    },
+    {
+      "id": 9,
+      "name": "agent-skills",
+      "status": "active",
+      "path": "agent-skills/agent-skills",
+      "entry": "agent-skills/agent-skills/AGENTS.md"
+    },
+    {
+      "id": 10,
+      "name": "installed-codex-skills",
+      "status": "active",
+      "path": "installed-codex-skills",
+      "entry": "installed-codex-skills/design-system-codex/SKILL.md"
+    },
+    {
+      "id": 11,
+      "name": "awesome-design-skills",
+      "status": "unavailable",
+      "path": "awesome-design-skills",
+      "entry": null,
+      "reason": "No checked-out content or usable entry point."
+    },
+    {
+      "id": 12,
+      "name": "mcp-registry",
+      "status": "active",
+      "path": "mcp-registry",
+      "entry": "mcp-registry/registry.json"
+    },
+    {
+      "id": 13,
+      "name": "awesome-mcp-servers",
+      "status": "unavailable",
+      "path": "MCP/MCP",
+      "entry": null,
+      "reason": "No checked-out content or usable entry point."
+    },
+    {
+      "id": 14,
+      "name": "tool-catalog",
+      "status": "active",
+      "path": ".",
+      "entry": "100_github_repos_chi_tiet_chuc_nang.md"
+    },
+    {
+      "id": 15,
+      "name": "evals",
+      "status": "active",
+      "path": "evals",
+      "entry": "evals/README.md"
+    },
+    {
+      "id": 16,
+      "name": "agent-memory",
+      "status": "active",
+      "path": "agent-memory",
+      "entry": "agent-memory/SKILL.md"
+    }
+  ],
+  "required_root_files": [
+    "AGENTS.md",
+    "mcp-registry/hub-router.json",
+    "skills-index-summary.json",
+    "verify-hub.ps1"
+  ],
+  "active_layer_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16]
+}

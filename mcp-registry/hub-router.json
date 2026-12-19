@@ -1,8 +1,33 @@
 {
-  "version": "3.0",
+  "version": "4.0",
   "description": "Omni-Guidance Agent Router — Bộ điều phối trung tâm tự động ánh xạ mọi yêu cầu người dùng thành khung hướng dẫn chuẩn mực cho Google Antigravity, OpenAI Codex, Claude Code và Cursor.",
+  "default_route": "general_assistance",
+  "ambiguity_policy": {
+    "on_multiple_matches": "highest_priority",
+    "tie_breaker": ["explicit_intent", "specificity", "route_order"],
+    "if_still_ambiguous": "ask_user"
+  },
+  "multi_intent": {
+    "enabled": true,
+    "strategy": "execute_in_dependency_order",
+    "merge_protocols": true,
+    "ask_user_for_destructive_or_irreversible_steps": true
+  },
   "routes": {
+    "general_assistance": {
+      "priority": 0,
+      "intent": "general",
+      "trigger_keywords": [],
+      "protocol": {
+        "step_1_guardrails": "guardrails/hard-stops.md",
+        "step_2_context": "agent-memory/global/user-preferences.md",
+        "step_3_manifest": "hub-manifest.json",
+        "step_4_eval": "evals/run-evals.ps1"
+      }
+    },
     "web_design_landing_page": {
+      "priority": 50,
+      "intent": "ui",
       "trigger_keywords": ["design web", "landing page", "saas ui", "portfolio", "giao diện", "bento grid", "frontend"],
       "protocol": {
         "step_1_persona": "agent-personas/frontend-specialist.md",
@@ -14,6 +39,8 @@
       }
     },
     "vision_mockup_to_code": {
+      "priority": 60,
+      "intent": "ui",
       "trigger_keywords": ["ảnh thiết kế", "mockup", "dribbble", "figma sang code", "bóc giao diện", "screenshot to code"],
       "protocol": {
         "step_1_workflow": "web-design-hub/vision-to-code/workflow.md",
@@ -23,6 +50,8 @@
       }
     },
     "strategic_business_planning": {
+      "priority": 50,
+      "intent": "strategy",
       "trigger_keywords": ["chiến lược", "kế hoạch kinh doanh", "business plan", "market analysis", "phân tích sản phẩm", "định giá", "working backwards"],
       "protocol": {
         "step_1_persona": "agent-personas/strategic-advisor.md",
@@ -32,34 +61,42 @@
       }
     },
     "bug_diagnosis_and_fix": {
+      "priority": 90,
+      "intent": "debug",
       "trigger_keywords": ["fix bug", "sửa lỗi", "bị lỗi", "timeout", "exception", "debug", "crash"],
       "protocol": {
         "step_1_guardrails": "guardrails/hard-stops.md",
         "step_2_chain": "prompt-library/chains/bug-fix.md",
-        "step_3_yagni": "ponytail/skills/ponytail-review",
+        "step_3_yagni": "ponytail/ponytail/skills/ponytail-review/SKILL.md",
         "step_4_token_prune": "cost-optimizer/context-pruning-rules.md",
         "step_5_output": "cost-optimizer/diff-only-protocol.md",
         "step_6_memory_log": "agent-memory/projects/<project>/bugs.md"
       }
     },
     "feature_build_end_to_end": {
+      "priority": 80,
+      "intent": "build",
       "trigger_keywords": ["xây dựng tính năng", "thêm feature", "build feature", "tạo endpoint mới", "làm chức năng"],
       "protocol": {
         "step_1_persona": "agent-personas/fullstack-architect.md",
         "step_2_chain": "prompt-library/chains/feature-build.md",
-        "step_3_yagni_check": "ponytail/AGENTS.md",
+        "step_3_yagni_check": "ponytail/ponytail/AGENTS.md",
         "step_4_eval": "evals/checklists/code-quality.md",
         "step_5_decision_log": "agent-memory/projects/<project>/decisions.md"
       }
     },
     "external_tool_integration": {
+      "priority": 70,
+      "intent": "integration",
       "trigger_keywords": ["database", "sql", "crawl", "scrape", "search web", "mcp server", "kết nối bên ngoài"],
       "protocol": {
         "step_1_lookup": "mcp-registry/registry.json",
-        "step_2_config_target": "C:/Users/Acer/.gemini/config/mcp_config.json"
+        "step_2_config_target": "~/.gemini/config/mcp_config.json"
       }
     },
     "developer_productivity_tooling": {
+      "priority": 40,
+      "intent": "tooling",
       "trigger_keywords": ["git ui", "lazygit", "test api", "hoppscotch", "parse json", "jq", "fuzzy search", "fzf", "linter", "biome", "github actions local", "act", "proxy", "mitmproxy", "tldr", "ripgrep", "commitizen", "dev tools"],
       "protocol": {
         "step_1_catalog": "10_essential_dev_repos.md",
@@ -68,6 +105,8 @@
       }
     },
     "chart_data_visualization": {
+      "priority": 60,
+      "intent": "data_visualization",
       "trigger_keywords": ["vẽ chart", "vẽ biểu đồ", "plotly", "matplotlib", "seaborn", "data viz", "biểu đồ", "chart"],
       "protocol": {
         "step_1_color_gate": "agent-memory/projects/<project>/context.md",
@@ -79,6 +118,8 @@
       }
     },
     "financial_accounting_audit": {
+      "priority": 70,
+      "intent": "finance",
       "trigger_keywords": ["audit", "kiểm toán", "bctc", "báo cáo tài chính", "kế toán", "fa", "dcf", "fcff", "fcfe", "wacc", "balance sheet", "cash flow", "đối chiếu số liệu", "công thức tài chính"],
       "protocol": {
         "step_1_persona": "agent-personas/fa-auditor.md",
@@ -87,6 +128,8 @@
       }
     },
     "dof_corporate_report": {
+      "priority": 60,
+      "intent": "finance",
       "trigger_keywords": ["dof", "báo cáo dof", "báo cáo của dof", "dan on", "dan-d pak", "báo cáo quy trình"],
       "protocol": {
         "step_1_template": "evals/templates/dof-report-template.md",
@@ -94,5 +137,5 @@
       }
     }
   },
-  "global_execution_mandate": "Mọi phản hồi phải tuân thủ nghiêm ngặt protocol tương ứng. Nghiêm cấm in lại toàn bộ file nếu chỉ sửa dòng nhỏ (diff-only-protocol)!"
+  "global_execution_mandate": "Mọi phản hồi phải tuân thủ nghiêm ngặt protocol tương ứng. Nếu nhiều route match, áp dụng ambiguity_policy và multi_intent. Nghiêm cấm in lại toàn bộ file nếu chỉ sửa dòng nhỏ (diff-only-protocol)!"
 }

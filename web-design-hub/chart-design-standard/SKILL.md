@@ -14,7 +14,7 @@ Mọi tác vụ vẽ biểu đồ (chart, plot, graph, data visualization) trong
 1. Kiểm tra `agent-memory/projects/<tên-dự-án>/context.md` xem đã có **Color Palette** chưa.
 2. **Nếu đã có**: Áp dụng đúng bảng màu đó (`Primary`, `Secondary/Peers`, `Accent/Target`, `Neutral`).
 3. **Nếu chưa có**: **DỪNG LẠI và HỎI NGƯỜI DÙNG** trước khi vẽ:
-   - Gợi ý 2–3 bảng màu phù hợp domain từ [🎨 Color Palette Templates – UI UX Master Guide.md](file:///c:/Users/Acer/Desktop/My%20carrer/skills%20and%20tool/%F0%9F%8E%A8%20Color%20Palette%20Templates%20%E2%80%93%20UI%20UX%20Master%20Guide.md) (hoặc nhận mã Hex / Brand color từ người dùng).
+   - Gợi ý 2–3 bảng màu phù hợp domain từ [🎨 Color Palette Templates – UI UX Master Guide.md](../../🎨%20Color%20Palette%20Templates%20%E2%80%93%20UI%20UX%20Master%20Guide.md) (hoặc nhận mã Hex / Brand color từ người dùng).
    - Sau khi người dùng chọn, lưu bảng màu vào `agent-memory/projects/<tên-dự-án>/context.md` để tái sử dụng cho các chart sau.
 
 ---
@@ -47,5 +47,5 @@ Mọi tác vụ vẽ biểu đồ (chart, plot, graph, data visualization) trong
 ---
 
 ## 4. Templates sẵn có
-- Plotly: [plotly_template.py](file:///c:/Users/Acer/Desktop/My%20carrer/skills%20and%20tool/web-design-hub/chart-design-standard/plotly_template.py)
-- Matplotlib / Seaborn: [matplotlib_template.py](file:///c:/Users/Acer/Desktop/My%20carrer/skills%20and%20tool/web-design-hub/chart-design-standard/matplotlib_template.py)
+- Plotly: [plotly_template.py](plotly_template.py)
+- Matplotlib / Seaborn: [matplotlib_template.py](matplotlib_template.py)

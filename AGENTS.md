@@ -1,33 +1,57 @@
 # Workspace Agent Rules v2.1 — Skill & MCP Intelligence Hub
 
-Whenever executing tasks, solving problems, or selecting tools and methodologies, the agent MUST reference and utilize the user's local curated repositories located at:
-`C:\Users\Acer\Desktop\My carrer\skills and tool\`
+Whenever executing tasks, solving problems, or selecting tools and methodologies, the agent MUST reference and utilize the user's local curated repositories. Resolve the hub root from the current workspace or `$PSScriptRoot`; never assume a machine-specific path.
 
 ---
 
-## 🔑 Single Source of Truth: Full 16-Layer Hub
+## 🔑 Source of Truth
+
+`hub-manifest.json` is the executable source of truth for layer availability and entry points. `mcp-registry/hub-router.json` is the task router. An unavailable layer is not an active layer and must not be referenced as if it exists.
+
+## 🔑 Active Hierarchy
 
 ```
-c:\Users\Acer\Desktop\My carrer\skills and tool\
+<hub-root>\
 ├── guardrails/                  ← Layer 1: Safety & Hard stops (AGENTS.md)
-├── ponytail/                    ← Layer 2: Anti-bloat coding skill (YAGNI check)
+├── ponytail/ponytail/           ← Layer 2: Anti-bloat coding skill (YAGNI check)
 ├── agent-personas/              ← Layer 3: Expert role personas (frontend, architect...)
 ├── cost-optimizer/              ← Layer 4: Token budget & Model decision tree
 ├── prompt-library/              ← Layer 5: Role/task prompts & multi-step chains
 ├── orchestration-patterns/      ← Layer 6: Multi-agent coordination patterns
 ├── web-design-hub/              ← Layer 7: Web design (shadcn, animation, color, figma)
-├── awesome-agent-skills/        ← Layer 8: Domain methodologies (McKinsey, Amazon WB...)
-├── agent-skills/skills/         ← Layer 9: Coding skills (React, Vercel, Composition...)
+├── awesome-agent-skills/awesome-agent-skills/ ← Layer 8: domain methodologies
+├── agent-skills/agent-skills/skills/ ← Layer 9: coding skills
 ├── installed-codex-skills/      ← Layer 10: Codex skills (Design System, 100+ rules)
-├── awesome-design-skills/       ← Layer 11: UI/Design styles (50+ styles)
+├── awesome-design-skills/       ← Layer 11: unavailable; do not route here
 ├── mcp-registry/registry.json   ← Layer 12: MCP fast index (use this FIRST)
-├── MCP/MCP/README.md            ← Layer 13: Awesome MCP Servers full catalog
+├── MCP/MCP/                     ← Layer 13: unavailable; do not route here
 ├── 100_github_repos_...md       ← Layer 14: 100 tools deep analysis
 ├── evals/                       ← Layer 15: Quality checklists (Code, UI, API, Perf)
 └── agent-memory/                ← Layer 16: Project context, ADRs, user preferences
 ```
 
 ---
+
+## ⚖️ Precedence and Conflict Resolution
+
+When instructions conflict, apply this order:
+
+1. Host/platform policy and current user instruction
+2. Hard guardrails and confirmation-required actions
+3. Router-selected task protocol
+4. Project context and current source-of-truth
+5. User preferences
+6. Persona
+7. Domain skill / prompt chain
+8. Cost optimizer
+9. Eval checklist
+
+Rules:
+- Higher-precedence instructions override lower-precedence instructions.
+- If two files at the same precedence conflict, prefer the more specific file and the newer explicit user instruction.
+- Never reinterpret a hard stop as a suggestion.
+- If the selected route is ambiguous, stop and ask for the missing intent instead of guessing.
+- If a referenced file is unavailable, use the manifest's status; do not fabricate a fallback.
 
 ## 🛡️ STEP 0: Guardrails Check (BẮT BUỘC trước mọi hành động)
 > Source: `guardrails/AGENTS.md`
@@ -39,6 +63,7 @@ c:\Users\Acer\Desktop\My carrer\skills and tool\
 ## 🧭 STEP 0.5: Omni-Router Check (Tự Động Bắt Cặp Luồng Xử Lý)
 > Source: `mcp-registry/hub-router.json`
 - Mọi Agent khi nhận yêu cầu phải tra cứu `hub-router.json` để kích hoạt đúng Persona, Recipe, Protocol và Output Template tương ứng.
+- Route matching uses `priority`, `ambiguity_policy`, and `multi_intent` from the router schema.
 - **Quy tắc xuất mã**: Luôn tuân thủ `cost-optimizer/diff-only-protocol.md` (chỉ xuất Git Diff / khối mã neo ngữ cảnh, tuyệt đối không in lại cả file lớn).
 - **Quy tắc đọc tài liệu**: Luôn dùng `skills-index-summary.json` để tra cứu nhanh, không nạp cả file README hàng nghìn dòng.
 
@@ -61,9 +86,9 @@ c:\Users\Acer\Desktop\My carrer\skills and tool\
 3. **Persona**: Chọn persona tương ứng trong `agent-personas/`
 4. **Cost**: Chọn model theo `cost-optimizer/SKILL.md`
 5. **Prompt/Chain**: Lấy template từ `prompt-library/` hoặc `orchestration-patterns/`
-6. **Implementation**: Tra cứu `web-design-hub/`, `awesome-agent-skills/`, `agent-skills/`
+6. **Implementation**: Tra cứu `web-design-hub/`, `awesome-agent-skills/awesome-agent-skills/`, `agent-skills/agent-skills/`
 7. **Tooling/MCP**: Tra cứu `mcp-registry/registry.json`
-8. **Evals**: Chạy checklist trong `evals/checklists/` trước khi bàn giao
+8. **Evals**: Run `evals/run-evals.ps1` and the relevant checklist before handoff
 
 ---
 
@@ -74,12 +99,36 @@ c:\Users\Acer\Desktop\My carrer\skills and tool\
 - **NEVER** implement pattern mới khi `awesome-agent-skills` đã có methodology sẵn
 - **NEVER** dùng lossy compression (LLMLingua, etc.) trên số liệu tài chính/hợp đồng
 - **ALWAYS** ưu tiên stdlib/native platform features trước external library
-- **ALWAYS** pass checklist trong `evals/` trước khi đánh dấu task hoàn thành
+- **ALWAYS** pass `evals/run-evals.ps1` before marking a task complete
 
 ---
 
-## 🔄 Codex & Claude Code Integration
-Codex và Claude Code đọc file này tự động tại workspace root. Mọi agent đều tuân thủ các quy định này.
+## 🔄 Host Integration
+
+A host may auto-load this file, but the hierarchy is not portable unless the host resolves `hub-manifest.json` and `mcp-registry/hub-router.json`. Agents must not assume that a host loaded these files; they must verify the manifest before executing.
+
+## 🧠 Mandatory Self-Rule: Data & Execution Flow
+
+Mọi tác vụ có dữ liệu hoặc luồng chạy phải tuân thủ quy trình sau:
+
+1. **Resolve source trước** — xác định source-of-truth, path thực tế và artifact đang được chạy; không suy đoán từ tên file.
+2. **Inspect before mutate** — đọc schema, API, config và caller liên quan trước khi sửa; không sửa file chưa hiểu.
+3. **Preserve data** — không overwrite/clear dữ liệu gốc; không xóa cache, DB, output hoặc artifact trừ khi có mục đích rõ ràng và xác nhận.
+4. **Use smallest safe scope** — chỉ sửa file/cơ chế trực tiếp liên quan; tránh refactor hoặc dependency không cần thiết.
+5. **Validate exact outcome** — test đúng hành vi yêu cầu, không chỉ build/type-check; kiểm tra edge case và error path.
+6. **Build/run chain** — với app desktop, phải theo chain `source -> frontend/dist -> backend executable`; không chỉ build source hoặc chỉ launch bản cũ.
+7. **Verify persistent artifact** — xác nhận file output mới tồn tại, timestamp/hash/bundle chứa feature mới và app có thể launch/respond.
+8. **Clean only own temporary files** — xóa file tạm do chính agent tạo; restore tracked artifacts bị test/build làm thay đổi nếu không thuộc deliverable.
+9. **Report concise evidence** — nêu thay đổi, test/build đã chạy và artifact cuối cùng; không bịa kết quả hoặc che lỗi.
+
+### Data Processing Rules
+
+- Input/output phải được kiểm tra kiểu, rỗng, null, duplicate và boundary trước xử lý.
+- Không dùng broad catch hoặc silent fallback; lỗi phải được surfacing với message rõ ràng.
+- Không dùng lossy conversion cho số liệu tài chính, hợp đồng hoặc dữ liệu audit.
+- Dữ liệu có thể thay đổi phải dùng transaction/rollback khi cần; không để một phần update thành công mà phần khác fail.
+- Với file Excel/PDF/DB, luôn kiểm tra source path, encoding/schema và output path trước khi chạy.
+- Không gửi dữ liệu nhạy cảm hoặc PII ra external service.
 
 ## Python Environment
 - Prefer installing Python packages into the global/system Python (`python -m pip install ...`) rather than creating per-project `.venv` virtual environments, unless explicitly requested otherwise.

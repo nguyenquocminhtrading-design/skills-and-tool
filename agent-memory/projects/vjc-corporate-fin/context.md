@@ -2,7 +2,7 @@
 
 ## Overview
 - **Entity**: Vietjet Aviation JSC (HOSE: VJC)
-- **Course / Workspace**: c:\Users\Acer\Desktop\VGU\corporate fin
+- **Course / Workspace**: Not recorded; resolve with `agent-memory/resolve-project.ps1 -ProjectName vjc-corporate-fin`
 - **Output Goal**: 36 Production Financial & Valuation Charts (300 DPI Ultra-HD via Plotly & openpyxl).
 
 ## Standards Applied

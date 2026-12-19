@@ -6,7 +6,7 @@
 # Hoặc: .\sync-hub.ps1
 # ============================================================
 
-$hubRoot = "c:\Users\Acer\Desktop\My carrer\skills and tool"
+$hubRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
 Write-Host ""
@@ -15,10 +15,9 @@ Write-Host "=" * 55 -ForegroundColor DarkGray
 
 # Repos to sync (folder name + display name)
 $repos = @(
-    @{ Path = "agent-skills";          Name = "Agent Skills (React/Vercel)" },
-    @{ Path = "awesome-agent-skills";  Name = "Awesome Agent Skills (VoltAgent)" },
-    @{ Path = "awesome-design-skills"; Name = "Awesome Design Skills" },
-    @{ Path = "ponytail";              Name = "Ponytail (anti-bloat v5+)" }
+    @{ Path = "agent-skills\agent-skills";          Name = "Agent Skills (React/Vercel)" },
+    @{ Path = "awesome-agent-skills\awesome-agent-skills";  Name = "Awesome Agent Skills (VoltAgent)" },
+    @{ Path = "ponytail\ponytail";              Name = "Ponytail (anti-bloat v5+)" }
 )
 
 $success = 0
@@ -48,17 +47,6 @@ foreach ($repo in $repos) {
     } else {
         Write-Host "`n⏭️  $($repo.Name) — not a git repo, skipping" -ForegroundColor DarkGray
     }
-}
-
-# Check MCP/MCP separately (nested git repo)
-$mcpPath = Join-Path $hubRoot "MCP\MCP"
-if (Test-Path (Join-Path $mcpPath ".git")) {
-    Write-Host "`n📦 Awesome MCP Servers..." -ForegroundColor Yellow -NoNewline
-    Push-Location $mcpPath
-    git pull origin main 2>&1 | Out-Null
-    if ($LASTEXITCODE -eq 0) { Write-Host " ✅" -ForegroundColor Green; $success++ }
-    else { Write-Host " ⚠️" -ForegroundColor DarkYellow; $failed++ }
-    Pop-Location
 }
 
 Write-Host ""

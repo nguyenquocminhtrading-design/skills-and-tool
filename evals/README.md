@@ -24,9 +24,17 @@ Each checklist item is:
 
 A task is **done** when: 0 ❌ items, ≤ 2 ⚠️ items per checklist.
 
-## Running Evals
-1. Complete implementation
-2. Load relevant checklist(s)
-3. Go through each item, mark ✅/⚠️/❌
-4. Fix all ❌ before claiming done
-5. Log final score in benchmark-log.md
+## Automated Gate
+
+Run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\evals\run-evals.ps1
+```
+
+The gate:
+1. Runs `verify-hub.ps1` with a nonzero exit on graph or schema failure.
+2. Confirms every required checklist exists.
+3. Blocks completion when the executable graph is invalid.
+
+The markdown checklists remain human-readable acceptance criteria. They cannot override a failed automated gate.
