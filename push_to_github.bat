@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 chcp 65001 >nul
 
 for %%I in ("%CD%") do set "repo_name=%%~nxI"
@@ -113,10 +113,10 @@ if errorlevel 1 (
   )
 ) else (
   for /f "delims=" %%U in ('git remote get-url origin') do set "current_origin=%%U"
-  if /I not "%current_origin%"=="%expected_origin%" (
-    echo [WARN] Origin hien tai: %current_origin%
+  if /I not "!current_origin!"=="%expected_origin%" (
+    echo [WARN] Origin hien tai: !current_origin!
     set /p confirm_remote="Doi origin sang %expected_origin%? Nhap yes de xac nhan: "
-    if /I not "%confirm_remote%"=="yes" (
+    if /I not "!confirm_remote!"=="yes" (
       echo [ERROR] Khong doi origin. Dung lai.
       exit /b 1
     )
