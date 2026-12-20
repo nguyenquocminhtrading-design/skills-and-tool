@@ -2,6 +2,8 @@
 
 Tài liệu này tổng hợp toàn bộ kiến trúc, chức năng, cây thư mục và kịch bản sử dụng thực tế của **15 thư mục** trong `skills-and-tool/`. Mục tiêu là giúp bạn (và AI Agent) nắm được **bức tranh tổng thể** chỉ trong một lần đọc, biết chính xác **khi nào dùng thư mục nào**, và **tối ưu hóa chi phí token + độ chính xác** trong mọi tác vụ.
 
+$env:CONFIRM_PUSH="yes"; .\push_to_github.bat lệnh push lên github
+
 ---
 
 ## 1. Bức tranh tổng thể (Big Picture)
@@ -125,62 +127,77 @@ skills-and-tool/
 ## 3. Chi tiết từng thư mục & Cách tối ưu
 
 ### 1. `guardrails/` — Lớp bảo vệ tuyệt đối
+
 - **Chức năng**: Định nghĩa các giới hạn đỏ (`hard-stops.md`, `code-safety.md`, `data-safety.md`) và các hành động cần xác nhận (`confirmation-required.md`).
 - **Tối ưu**: Ngăn AI chạy lệnh phá hoại (`rm -rf`, `DROP TABLE`, `git push --force`), bảo vệ `.env`/secret keys và dữ liệu tài chính/audit.
 
 ### 2. `mcp-registry/` — Bộ định tuyến & Tra cứu công cụ
+
 - **Chức năng**: `hub-router.json` tự động ghép loại yêu cầu với Persona và Protocol phù hợp; `registry.json` là danh mục các MCP server đã kiểm chứng.
 - **Tối ưu**: AI không phải đoán mò hay tự bịa cấu hình MCP server; tra cứu `registry.json` mất vài trăm token thay vì đọc tài liệu dài dòng.
 
 ### 3. `ponytail/` — Bộ lọc chống phình code (YAGNI)
-- **Chức năng**: Áp dụng quy tắc 5 bước trước khi viết code: *1. YAGNI $\rightarrow$ 2. Reuse $\rightarrow$ 3. Stdlib/Native $\rightarrow$ 4. Existing dep $\rightarrow$ 5. New dep*.
+
+- **Chức năng**: Áp dụng quy tắc 5 bước trước khi viết code: _1. YAGNI $\rightarrow$ 2. Reuse $\rightarrow$ 3. Stdlib/Native $\rightarrow$ 4. Existing dep $\rightarrow$ 5. New dep_.
 - **Tối ưu**: Tránh việc AI cài thêm thư viện nặng nề hoặc viết hàng trăm dòng boilerplate cho những thứ Python/JS/OS đã có sẵn.
 
 ### 4. `cost-optimizer/` — Tối ưu Token & Chọn Model
+
 - **Chức năng**: Cung cấp `diff-only-protocol.md` (chỉ xuất phần thay đổi), `context-pruning-rules.md`, và `model-comparison.md`.
 - **Tối ưu**: Giảm 60–80% lượng token đầu ra và ngữ cảnh thừa, giúp AI phản hồi nhanh hơn và không bị tràn context window.
 
 ### 5. `agent-personas/` — Chuyên gia hóa AI
+
 - **Chức năng**: Chứa các file định nghĩa vai trò trong `roles/` (`fullstack-architect.md`, `frontend-specialist.md`, `strategic-advisor.md`, `fa-auditor.md`, `ai-integration-expert.md`, `technical-writer.md`).
 - **Tối ưu**: Giúp AI trả lời đúng góc nhìn chuyên môn (ví dụ: không viết văn phong marketing khi đang cần kiến trúc hệ thống).
 
 ### 6. `prompt-library/` — Thư viện Prompt & Chuỗi lệnh
+
 - **Chức năng**: Lưu các prompt mẫu theo tác vụ (`tasks/`) và chuỗi nhiều bước (`chains/`).
 - **Tối ưu**: Tái sử dụng các prompt đã được tinh chỉnh sẵn, đảm bảo chất lượng đầu ra đồng đều giữa các lần chạy.
 
 ### 7. `orchestration-patterns/` — Điều phối Đa tác tử
+
 - **Chức năng**: Cung cấp các mẫu thiết kế khi chia việc cho nhiều subagent (song song, pipeline, implementer + reviewer).
 - **Tối ưu**: Xử lý các tác vụ lớn nhanh hơn bằng cách chia nhỏ độc lập mà không làm rối ngữ cảnh của agent chính.
 
 ### 8. `web-design-hub/` — Trung tâm Thiết kế Web
+
 - **Chức năng**: Tập hợp chuẩn mực về màu sắc, font chữ, `shadcn/ui`, animation, biểu đồ, và chuyển đổi Figma/ảnh sang code.
 - **Tối ưu**: Loại bỏ giao diện "AI-made" nhàm chán, giúp AI xuất ra UI/UX nhất quán và hiện đại ngay từ lần đầu.
 
 ### 9. `awesome-agent-skills/` — Kho Phương pháp luận
+
 - **Chức năng**: Chứa các framework nổi tiếng (McKinsey MECE, Amazon Working Backwards, Tesla First Principles, v.v.).
 - **Tối ưu**: Khi gặp bài toán chiến lược, sản phẩm hoặc kiến trúc phức tạp, AI áp dụng ngay khung tư duy chuẩn thay vì phân tích cảm tính.
 
 ### 10. `agent-skills/` — Kho Kỹ năng Lập trình
+
 - **Chức năng**: Tập hợp các skill chuyên về coding, refactoring, testing, debugging.
 - **Tối ưu**: Chuẩn hóa cách AI viết code và xử lý lỗi theo best practices.
 
 ### 11. `installed-codex-skills/` — Bộ Skill Codex
+
 - **Chức năng**: Chứa `design-system-codex` (100+ quy tắc design system) và `vercel-react-best-practices`.
 - **Tối ưu**: Bổ sung trực tiếp các quy tắc thực chiến cho React/Next.js và Design System.
 
 ### 12. `citation-auditor/` — Kiểm chứng Citation (Word + Zotero)
+
 - **Chức năng**: Tách Zotero field codes từ `.docx` (`extract_word_claims.py`), kiểm tra DOI/retraction qua Crossref (`check_metadata.py`), trích text PDF (`extract_pdf_text.py`), và đối chiếu trích dẫn nguyên văn của AI (`validate_report.py`).
 - **Tối ưu**: Ngăn chặn 100% tình trạng AI "bịa" trích dẫn hoặc đánh dấu `SUPPORTED` khi chưa đọc nguồn.
 
 ### 13. `graphify/` — Bản đồ Codebase (Knowledge Graph)
+
 - **Chức năng**: Dùng `tree-sitter` AST (local 100%, không tốn token LLM cho code) để biến codebase thành `graph.json`, `GRAPH_REPORT.md`, và `graph.html`.
 - **Tối ưu**: Ở các dự án lớn, AI chỉ cần query graph (`graphify explain`, `graphify path`) thay vì `grep` và đọc lại hàng chục file mỗi phiên.
 
 ### 14. `evals/` — Cổng kiểm tra Chất lượng
+
 - **Chức năng**: Chứa `run-evals.ps1` và các `checklists/` (Code, UI, API, Performance).
 - **Tối ưu**: Ép AI tự kiểm chứng kết quả trước khi báo "xong", giảm thiểu lỗi sót và bug ngớ ngẩn.
 
 ### 15. `agent-memory/` — Trí nhớ Dài hạn
+
 - **Chức năng**: Lưu `user-preferences.md` (`global/`) và ngữ cảnh/ADR từng dự án (`projects/`).
 - **Tối ưu**: Không phải giải thích lại sở thích cá nhân hay kiến trúc dự án mỗi khi bắt đầu cuộc hội thoại mới.
 
@@ -188,10 +205,10 @@ skills-and-tool/
 
 ## 4. Kịch bản sử dụng theo từng trường hợp (Use-Case Playbook)
 
-| Tình huống thực tế | Thứ tự các thư mục cần kích hoạt | Cách phối hợp tối ưu |
-|---|---|---|
-| **1. Sửa bug / Thêm tính năng trên codebase lớn** | `graphify/` $\rightarrow$ `ponytail/` $\rightarrow$ `cost-optimizer/` $\rightarrow$ `evals/` | Dùng `graphify` tìm đúng file & luồng gọi hàm $\rightarrow$ check `ponytail` để không viết code thừa $\rightarrow$ xuất code theo `diff-only-protocol.md` $\rightarrow$ chạy `evals/run-evals.ps1`. |
-| **2. Thiết kế Web / Landing Page mới** | `agent-personas/` (`frontend-specialist`) $\rightarrow$ `web-design-hub/` $\rightarrow$ `installed-codex-skills/` $\rightarrow$ `evals/` | Bật persona Frontend $\rightarrow$ lấy bảng màu, font, `shadcn-reference` từ `web-design-hub/` + quy tắc React từ `installed-codex-skills/` $\rightarrow$ kiểm tra UI checklist. |
-| **3. Phân tích chiến lược / Lập kế hoạch sản phẩm** | `agent-personas/` (`strategic-advisor`) $\rightarrow$ `awesome-agent-skills/` $\rightarrow$ `prompt-library/` | Bật persona Strategic Advisor $\rightarrow$ áp dụng framework MECE hoặc Working Backwards từ `awesome-agent-skills/` $\rightarrow$ dùng cấu trúc output từ `prompt-library/`. |
-| **4. Kiểm tra độ chính xác Citation (Word + Zotero)** | `citation-auditor/` (`tools/` + `SKILL.md` + `rules/`) | Chạy `extract_word_claims.py` tách câu từ `.docx` $\rightarrow$ `check_metadata.py` check DOI $\rightarrow$ AI đọc `cache/` & ghi `reports/` $\rightarrow$ `validate_report.py` bắt lỗi bịa quote. |
-| **5. Kết nối Database / API / Browser bên ngoài** | `mcp-registry/registry.json` $\rightarrow$ `guardrails/` | Tra cứu `registry.json` để lấy đúng MCP server (Postgres, Playwright, GitHub...) $\rightarrow$ đối chiếu `guardrails/` để đảm bảo không lộ secret/credential. |
+| Tình huống thực tế                                    | Thứ tự các thư mục cần kích hoạt                                                                                                         | Cách phối hợp tối ưu                                                                                                                                                                                |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Sửa bug / Thêm tính năng trên codebase lớn**     | `graphify/` $\rightarrow$ `ponytail/` $\rightarrow$ `cost-optimizer/` $\rightarrow$ `evals/`                                             | Dùng `graphify` tìm đúng file & luồng gọi hàm $\rightarrow$ check `ponytail` để không viết code thừa $\rightarrow$ xuất code theo `diff-only-protocol.md` $\rightarrow$ chạy `evals/run-evals.ps1`. |
+| **2. Thiết kế Web / Landing Page mới**                | `agent-personas/` (`frontend-specialist`) $\rightarrow$ `web-design-hub/` $\rightarrow$ `installed-codex-skills/` $\rightarrow$ `evals/` | Bật persona Frontend $\rightarrow$ lấy bảng màu, font, `shadcn-reference` từ `web-design-hub/` + quy tắc React từ `installed-codex-skills/` $\rightarrow$ kiểm tra UI checklist.                    |
+| **3. Phân tích chiến lược / Lập kế hoạch sản phẩm**   | `agent-personas/` (`strategic-advisor`) $\rightarrow$ `awesome-agent-skills/` $\rightarrow$ `prompt-library/`                            | Bật persona Strategic Advisor $\rightarrow$ áp dụng framework MECE hoặc Working Backwards từ `awesome-agent-skills/` $\rightarrow$ dùng cấu trúc output từ `prompt-library/`.                       |
+| **4. Kiểm tra độ chính xác Citation (Word + Zotero)** | `citation-auditor/` (`tools/` + `SKILL.md` + `rules/`)                                                                                   | Chạy `extract_word_claims.py` tách câu từ `.docx` $\rightarrow$ `check_metadata.py` check DOI $\rightarrow$ AI đọc `cache/` & ghi `reports/` $\rightarrow$ `validate_report.py` bắt lỗi bịa quote.  |
+| **5. Kết nối Database / API / Browser bên ngoài**     | `mcp-registry/registry.json` $\rightarrow$ `guardrails/`                                                                                 | Tra cứu `registry.json` để lấy đúng MCP server (Postgres, Playwright, GitHub...) $\rightarrow$ đối chiếu `guardrails/` để đảm bảo không lộ secret/credential.                                       |
