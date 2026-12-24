@@ -26,8 +26,10 @@ Whenever executing tasks, solving problems, or selecting tools and methodologies
 ├── mcp-registry/registry.json   ← Layer 12: MCP fast index (use this FIRST)
 ├── MCP/MCP/                     ← Layer 13: unavailable; do not route here
 ├── 100_github_repos_...md       ← Layer 14: 100 tools deep analysis
-├── evals/                       ← Layer 15: Quality checklists (Code, UI, API, Perf)
-└── agent-memory/                ← Layer 16: Project context, ADRs, user preferences
+├── evals/                       ← Layer 15: Quality checklists (Code, UI, API, Perf, Agent Workflow) + eval gate
+├── agent-memory/                ← Layer 16: Project context, ADRs, user preferences
+├── agent-runtime/               ← Layer 17: Always-on rules, workflows, router, templates, ledger
+└── reporting-hub/               ← Layer 18: Monthly report HTML/PPTX pipeline skills
 ```
 
 ---
@@ -50,7 +52,7 @@ Rules:
 - Higher-precedence instructions override lower-precedence instructions.
 - If two files at the same precedence conflict, prefer the more specific file and the newer explicit user instruction.
 - Never reinterpret a hard stop as a suggestion.
-- If the selected route is ambiguous, stop and ask for the missing intent instead of guessing.
+- If the selected route **or the task description** is ambiguous/incomplete on goal, acceptance criteria, file scope, allowed commands or data classification: stop and ask the user specific questions; never guess.
 - If a referenced file is unavailable, use the manifest's status; do not fabricate a fallback.
 
 ## 🛡️ STEP 0: Guardrails Check (BẮT BUỘC trước mọi hành động)
@@ -81,7 +83,9 @@ Rules:
 
 ## 🎯 Task Execution Protocol (Mọi session tuân thủ 8 bước)
 
-1. **Safety**: Kiểm tra `guardrails/hard-stops.md`
+**Contract gate (trước bước 1):** viết task contract theo `agent-runtime/rules/01-task-contract.md` (goal, acceptance criteria, file được/cấm sửa, lệnh được chạy, data classification). Thiếu hoặc mơ hồ -> hỏi user và chờ; không sửa file khi còn câu hỏi mở.
+
+1. **Safety**: Kiểm tra `guardrails/hard-stops.md` + `agent-runtime/rules/02-change-safety.md`
 2. **Context**: Tải `agent-memory/global/user-preferences.md` và `projects/<name>/context.md`
 3. **Persona**: Chọn persona tương ứng trong `agent-personas/`
 4. **Cost**: Chọn model theo `cost-optimizer/SKILL.md`
@@ -99,7 +103,12 @@ Rules:
 - **NEVER** implement pattern mới khi `awesome-agent-skills` đã có methodology sẵn
 - **NEVER** dùng lossy compression (LLMLingua, etc.) trên số liệu tài chính/hợp đồng
 - **ALWAYS** ưu tiên stdlib/native platform features trước external library
-- **ALWAYS** pass `evals/run-evals.ps1` before marking a task complete
+- **ALWAYS** pass `evals/run-evals.ps1` and cite executable evidence (test/lint/typecheck/build/app-run command + output + `file:line`) before marking a task complete
+- **NEVER** blind `git add .` / `git add -A`; work on a task branch (`feature/...`/`fix/...`) with small commits; never commit/push directly to `main` without explicit approval
+- **NEVER** edit DOAU protected dirs (`01_raw_drop`, `02_inputs`, `03_audit_check`, `04_reports`, `99_archive`) directly; change them only through the approved pipeline/scripts with gates (copies/staging, `--dry-run` first)
+- **NEVER** paste secrets, PII or raw financial data into chat, logs, memory or commits
+- **ALWAYS** run the independent second audit in a fresh context with only diff/base/spec/acceptance/raw test results; high-risk (money, migration, auth, prod config) requires human sign-off + different model when available (`agent-runtime/rules/14-independent-audit.md`)
+- **ALWAYS** add a regression test + 1 rule/checklist line + metrics entry for every escaped bug (`agent-runtime/rules/15-learning-metrics.md`)
 
 ---
 
@@ -138,11 +147,14 @@ Mọi tác vụ có dữ liệu hoặc luồng chạy phải tuân thủ quy tr�
 ## Definition of Done (code / data tasks)
 
 A task is done only when:
-- [ ] Relevant tests/validators pass (or the reason they were not run is recorded)
-- [ ] Checklists executed: `evals/checklists/code-quality.md`, `evals/checklists/file-hygiene.md`, plus domain checklist
+- [ ] Task contract confirmed (goal, acceptance criteria, files allowed/forbidden, commands allowed, data classification); ambiguities asked and answered
+- [ ] Work on task branch with small commits + rollback documented
+- [ ] Relevant tests/validators pass AND lint/typecheck/build/app-run evidence recorded (or reason not run)
+- [ ] Checklists executed: `evals/checklists/code-quality.md`, `evals/checklists/file-hygiene.md`, `evals/checklists/agent-workflow.md`, plus domain checklist
+- [ ] Independent second audit in fresh context recorded; high-risk has human sign-off + different model when available
 - [ ] Handoff written using `evals/templates/handoff.md`
-- [ ] Every PASS has evidence (file/sheet/cell or command output)
-- [ ] Memory updated for decisions/bugs/reusable patterns
-- [ ] Guardrails respected (no secrets/PII; confirmations obtained where required)
+- [ ] Every PASS has evidence (file/sheet/cell or command output + `file:line`)
+- [ ] Memory + metrics updated for decisions/bugs/reusable patterns/escaped bugs (`benchmark-log.md`)
+- [ ] Guardrails respected (no secrets/PII/raw financial data; confirmations obtained where required)
 
 Runtime rules: `agent-runtime/rules/*`. Orchestrator: `agent-runtime/orchestrator/router.ps1`. See `agent-runtime/README.md`.

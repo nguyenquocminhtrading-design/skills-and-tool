@@ -97,12 +97,25 @@ $containsChecks = @(
   @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "independent_review_approved"; Label = "feature-build has independent review gate" },
   @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "human_signoff"; Label = "feature-build has human signoff step" },
   @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "lint_typecheck_build"; Label = "feature-build requires lint/typecheck/build gate" },
+  @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "evals/checklists/code-quality.md"; Label = "feature-build keeps domain code-quality checklist" },
+  @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "agent_checklist: evals/checklists/agent-workflow.md"; Label = "feature-build adds agent-workflow checklist" },
+  @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "no_open_questions"; Label = "feature-build contract gate requires no open questions" },
   @{ Path = "agent-runtime/workflows/bug-fix.yaml"; Text = "failing_test_reproduces_bug"; Label = "bug-fix reproduces with failing test first" },
   @{ Path = "agent-runtime/workflows/bug-fix.yaml"; Text = "independent_review_approved"; Label = "bug-fix has independent review gate" },
+  @{ Path = "agent-runtime/workflows/bug-fix.yaml"; Text = "evals/checklists/code-quality.md"; Label = "bug-fix keeps domain code-quality checklist" },
+  @{ Path = "agent-runtime/workflows/bug-fix.yaml"; Text = "agent_checklist: evals/checklists/agent-workflow.md"; Label = "bug-fix adds agent-workflow checklist" },
   @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "protected_dirs_read_only"; Label = "data-audit keeps protected dirs read-only" },
   @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "human_signoff_recorded"; Label = "data-audit requires human signoff" },
+  @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "evals/checklists/financial-audit.md"; Label = "data-audit keeps financial-audit checklist" },
+  @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "agent_checklist: evals/checklists/agent-workflow.md"; Label = "data-audit adds agent-workflow checklist" },
+  @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "materiality_defined_data_protection_confirmed_and_no_open_questions"; Label = "data-audit gate requires no open questions" },
   @{ Path = "agent-runtime/workflows/design-review.yaml"; Text = "contract_confirmed"; Label = "design-review has contract gate" },
-  @{ Path = "agent-runtime/workflows/research-verify.yaml"; Text = "claims_scope_clarified"; Label = "research-verify clarifies scope" }
+  @{ Path = "agent-runtime/workflows/design-review.yaml"; Text = "evals/checklists/ui-design.md"; Label = "design-review keeps ui-design checklist" },
+  @{ Path = "agent-runtime/workflows/design-review.yaml"; Text = "agent_checklist: evals/checklists/agent-workflow.md"; Label = "design-review adds agent-workflow checklist" },
+  @{ Path = "agent-runtime/workflows/design-review.yaml"; Text = "no_open_questions"; Label = "design-review contract gate requires no open questions" },
+  @{ Path = "agent-runtime/workflows/research-verify.yaml"; Text = "claims_scope_clarified"; Label = "research-verify clarifies scope" },
+  @{ Path = "agent-runtime/workflows/research-verify.yaml"; Text = "no_open_questions"; Label = "research-verify scope gate requires no open questions" },
+  @{ Path = "agent-runtime/workflows/research-verify.yaml"; Text = "agent_checklist: evals/checklists/agent-workflow.md"; Label = "research-verify adds agent-workflow checklist" }
 )
 foreach ($c in $containsChecks) {
   $text = Get-HubText $c.Path
@@ -116,7 +129,8 @@ if ($null -ne $pushText) {
   Write-Check (-not [regex]::IsMatch($pushText, 'git\s+add\s+(-A|--all|\.(\s|$))')) "push script has no blind git add -A / git add ."
   Write-Check (-not [regex]::IsMatch($pushText, 'git\s+branch\s+-M\s+main')) "push script never renames branch to main"
   Write-Check ($pushText.Contains('DryRun') -and $pushText.Contains('AllowMain') -and $pushText.Contains('AllowSensitive')) "push script supports DryRun / AllowMain / AllowSensitive"
-  Write-Check ($pushText.Contains('CONFIRM_PUSH') -and $pushText.Contains('CONFIRM_STAGE')) "push script requires push/stage confirmation"
+  Write-Check ($pushText.Contains('CONFIRM_PUSH') -and $pushText.Contains('CONFIRM_STAGE') -and $pushText.Contains('GIT_OPTIONAL_LOCKS')) "push script requires confirmations and disables optional index locks"
+  Write-Check ($pushText.Contains('Resolve-ExplicitFile') -and $pushText.Contains('PathType Leaf') -and $pushText.Contains('already has staged entries') -and $pushText.Contains('Get-StagedPaths') -and $pushText.Contains('postFindings')) "push script rejects non-leaf paths, dirty index, and re-scans staged set"
 }
 $ignoreText = Get-HubText ".gitignore"
 if ($null -ne $ignoreText) {

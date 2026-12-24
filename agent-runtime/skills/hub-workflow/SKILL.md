@@ -16,6 +16,6 @@ Workflows live in `C:\Users\Acer\Desktop\My carrer\skills-and-tool\agent-runtime
 5. Verify by execution: run tests, lint/typecheck/build and the app/pipeline when applicable; record exact commands + actual outputs + `file:line` evidence. Do not accept "looks fine".
 6. If a gate fails: stop, fix or report, never skip silently. Never hide a failed gate.
 7. If `approval: true`: show exactly what will happen and wait for the user's explicit confirmation.
-8. Review runs in a fresh context (new chat or fresh read-only subagent) with only diff, base commit, contract, acceptance criteria and raw command results - never prior audit conclusions; high-risk requires human sign-off + different model when available (`14-independent-audit.md`).
+8. Review runs in a fresh context (new chat or fresh read-only subagent) with only diff, base commit, contract, acceptance criteria and raw command results - never prior audit conclusions; high-risk requires human sign-off + different model when available (`14-independent-audit.md`). Steps marked `when: high_risk` run only for high-risk work; record skipped steps as "not applicable" in the ledger.
 9. Record the run in `agent-runtime/ledger/` (JSON) with route, workflow, branch, base commit, contract, steps, gates, commands/evidence, review context/model, approvals, metrics, result.
 10. End with the handoff format from `agent-runtime/templates/handoff.md` (branch/commits, verification evidence, independent review, rollback, metrics, memory updates).

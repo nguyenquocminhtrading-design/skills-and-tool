@@ -3,6 +3,7 @@ route: research_and_citation
 description: Verify claims against primary sources with clarified scope, snapshots and deterministic validation.
 persona: agent-personas/technical-writer.md
 checklist: null
+agent_checklist: evals/checklists/agent-workflow.md
 steps:
   - id: clarify
     agent: hub-orchestrator

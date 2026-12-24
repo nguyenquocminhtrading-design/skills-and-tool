@@ -3,12 +3,13 @@ route: financial_accounting_audit
 description: Read-only financial data audit on protected paths with traceable sources, recomputation, tie-outs, independent review and human sign-off.
 persona: agent-personas/fa-auditor.md
 checklist: evals/checklists/financial-audit.md
+agent_checklist: evals/checklists/agent-workflow.md
 steps:
   - id: scope_and_materiality
     agent: hub-orchestrator
     inputs: [audit_request]
     outputs: [scope, standards, materiality_config, data_protection_plan, open_questions]
-    gate: materiality_defined_and_data_protection_confirmed
+    gate: materiality_defined_data_protection_confirmed_and_no_open_questions
     approval: true
   - id: intake
     agent: hub-data-auditor

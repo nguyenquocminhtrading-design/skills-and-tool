@@ -3,13 +3,14 @@ route: web_design_landing_page
 description: Design/implement UI with clarified contract, task branch, execution evidence and independent review.
 persona: agent-personas/frontend-specialist.md
 chain: prompt-library/chains/design-review.md
-checklist: evals/checklists/agent-workflow.md
+checklist: evals/checklists/ui-design.md
+agent_checklist: evals/checklists/agent-workflow.md
 steps:
   - id: contract
     agent: hub-orchestrator
     inputs: [design_brief_or_screenshot]
     outputs: [contract, acceptance_criteria, files_allowed, files_forbidden, commands_allowed, open_questions]
-    gate: contract_confirmed_and_brief_unambiguous
+    gate: contract_confirmed_brief_unambiguous_and_no_open_questions
     approval: true
   - id: analyze
     agent: hub-frontend

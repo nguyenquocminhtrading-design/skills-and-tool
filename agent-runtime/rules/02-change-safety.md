@@ -4,7 +4,7 @@
 - Audit, review, research and data inspection are read-only by default.
 - Get explicit confirmation in the same message before destructive/irreversible actions (see `00-guardrails.md`).
 - Never paste secrets, PII or raw financial data into chat, logs, memory, commits or external services.
-- Protected DOAU data directories (`01_raw_drop`, `02_inputs`, `03_audit_check`, `04_reports`, `99_archive`): never edit directly with edit tools. Change them only through the approved pipeline/scripts (`run.py`, report/export scripts) with the existing gates (reconcile, visual quality gate); prefer copies/staging and `--dry-run` flags first.
+- Protected DOAU data directories (`01_raw_drop`, `02_inputs`, `03_audit_check`, `04_reports`, `99_archive`): never edit directly with edit tools. Change them only through the approved pipeline/scripts (`run.py`, report/export scripts) with the existing gates (reconcile, visual quality gate); prefer copies/staging and `--dry-run` flags first. Shell commands touching these paths also trigger host `ask` patterns; that is defense in depth only (relative paths, `cd`, or scripts can bypass path patterns), so this pipeline-only rule and its gates remain mandatory.
 - Do not modify files outside the workspace root without explicit permission; back up host config before editing.
 
 ## Small, reversible changes

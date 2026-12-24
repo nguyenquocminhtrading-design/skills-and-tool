@@ -97,13 +97,15 @@ if (-not (Test-Path -LiteralPath $configPath)) {
       Pass "permissions configured ($(@($cfg.permissions).Count) rules)"
       $perms = @($cfg.permissions)
       $hasEditAllow = @($perms | Where-Object { $_.action -eq "edit" -and $_.resource -eq "*" -and $_.effect -eq "allow" }).Count -gt 0
-      if (-not $hasEditAllow) { Pass "no wildcard edit allow rule in host config" } else { Write-Host "[INFO] wildcard edit allow present; specific deny rules below must override it" -ForegroundColor Cyan }
+      if ($hasEditAllow) { Warn "wildcard edit allow present; static deny rules checked but OpenCode matcher precedence needs a runtime permission test" } else { Pass "no wildcard edit allow rule in host config" }
       $doauDirs = @("01_raw_drop", "02_inputs", "03_audit_check", "04_reports", "99_archive")
       foreach ($d in $doauDirs) {
-        $denied = @($perms | Where-Object { $_.action -eq "edit" -and $_.effect -eq "deny" -and $_.resource -match ("DOAU/" + [regex]::Escape($d)) }).Count -gt 0
-        if ($denied) { Pass "permission deny edit: DOAU/$d" } else { Fail "missing permission deny edit for DOAU/$d" }
+        $denied = @($perms | Where-Object { $_.action -eq "edit" -and $_.effect -eq "deny" -and $_.resource -like ("*/DOAU/" + $d + "/**") }).Count -gt 0
+        if ($denied) { Pass "permission deny edit (anchored /**): DOAU/$d" } else { Fail "missing permission deny edit with /** for DOAU/$d" }
+        $shellAsked = @($perms | Where-Object { $_.action -eq "shell" -and $_.effect -eq "ask" -and $_.resource -like ("*DOAU/" + $d + "*") }).Count -gt 0
+        if ($shellAsked) { Pass "permission ask shell touching DOAU/$d" } else { Fail "missing permission ask shell touching DOAU/$d" }
       }
-      $requiredAsks = @("git add .", "git add -A", "git add --all", "git branch -M main")
+      $requiredAsks = @("git add .", "git add ./", "git add -A", "git add --all", "git add -u", "git add *", "git add -- *", "git add -- .", "git branch -M main")
       foreach ($cmd in $requiredAsks) {
         $asked = @($perms | Where-Object { $_.action -eq "shell" -and $_.effect -eq "ask" -and $_.resource -eq $cmd }).Count -gt 0
         if ($asked) { Pass "permission ask shell: $cmd" } else { Fail "missing permission ask shell: $cmd" }
@@ -129,6 +131,7 @@ $hostTextChecks = @(
   @{ Path = (Join-Path $agentDir "hub-implementer.md"); Text = "task branch"; Label = "hub-implementer works on task branch" },
   @{ Path = (Join-Path $agentDir "hub-data-auditor.md"); Text = "human sign-off"; Label = "hub-data-auditor requires human sign-off" },
   @{ Path = (Join-Path $agentDir "hub-frontend.md"); Text = "clarify"; Label = "hub-frontend clarifies ambiguous briefs" },
+  @{ Path = (Join-Path $agentDir "hub-researcher.md"); Text = "ask the user"; Label = "hub-researcher asks when claims/scope are ambiguous" },
   @{ Path = (Join-Path $commandDir "hub-plan.md"); Text = "STOP"; Label = "hub-plan stops on missing contract info" },
   @{ Path = (Join-Path $commandDir "hub-build.md"); Text = "fresh context"; Label = "hub-build requires fresh-context review" },
   @{ Path = (Join-Path $commandDir "hub-review.md"); Text = "fresh"; Label = "hub-review requests fresh-context audit" },
@@ -171,7 +174,9 @@ if (Test-Path -LiteralPath $pushScript) {
   if ([regex]::IsMatch($pushText, 'git\s+add\s+(-A|--all|\.(\s|$))')) { Fail "push script still has blind staging (git add -A / git add .)" } else { Pass "push script has no blind git add -A / git add ." }
   if ([regex]::IsMatch($pushText, 'git\s+branch\s+-M\s+main')) { Fail "push script still renames branch to main" } else { Pass "push script never renames branch to main" }
   if ($pushText.Contains("AllowMain") -and $pushText.Contains("DryRun") -and $pushText.Contains("AllowSensitive")) { Pass "push script supports DryRun/AllowMain/AllowSensitive" } else { Fail "push script missing safety switches" }
-  if ($pushText.Contains("CONFIRM_PUSH") -and $pushText.Contains("CONFIRM_STAGE")) { Pass "push script requires explicit confirmations" } else { Fail "push script missing confirmations" }
+  if ($pushText.Contains("CONFIRM_PUSH") -and $pushText.Contains("CONFIRM_STAGE") -and $pushText.Contains("GIT_OPTIONAL_LOCKS")) { Pass "push script requires confirmations and disables optional index locks" } else { Fail "push script missing confirmations/GIT_OPTIONAL_LOCKS" }
+  if ($pushText.Contains("Resolve-ExplicitFile") -and $pushText.Contains("PathType Leaf") -and $pushText.Contains("already has staged entries") -and $pushText.Contains("Get-StagedPaths")) { Pass "push script rejects non-leaf paths, dirty index and re-scans staged set" } else { Fail "push script missing explicit-file/dirty-index/staged-rescan guards" }
+  if ($pushText.Contains("gitlink")) { Pass "push script documents gitlink block policy" } else { Fail "push script missing gitlink block policy" }
 } else { Fail "missing push_to_github.ps1" }
 $gitignorePath = Join-Path $hub ".gitignore"
 if (Test-Path -LiteralPath $gitignorePath) {

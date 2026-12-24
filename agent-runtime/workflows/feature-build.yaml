@@ -3,7 +3,8 @@ route: feature_build_end_to_end
 description: Build a feature end-to-end with confirmed contract, task branch, verified evidence and independent audit.
 persona: agent-personas/fullstack-architect.md
 chain: prompt-library/chains/feature-build.md
-checklist: evals/checklists/agent-workflow.md
+checklist: evals/checklists/code-quality.md
+agent_checklist: evals/checklists/agent-workflow.md
 steps:
   - id: contract
     agent: hub-orchestrator
@@ -40,6 +41,7 @@ steps:
     gate: independent_review_approved
     approval: false
   - id: human_signoff
+    when: high_risk
     agent: user
     inputs: [review_report, verification_evidence]
     outputs: [signoff_note]

@@ -814,7 +814,7 @@ Always-on rules được nạp qua `agent-runtime/rules/*.md`:
 | Nguyên tắc | Rule / kiểm soát | Enforcement |
 |---|---|---|
 | 1. Hợp đồng rõ ràng + hỏi khi mơ hồ | [01-task-contract.md](./agent-runtime/rules/01-task-contract.md), [plan.md](./agent-runtime/templates/plan.md) | Gate `contract_confirmed` trong workflow; `hub-plan`/`hub-build` dừng và hỏi nếu thiếu/mơ hồ |
-| 2. Guardrail trước khi chạy | [00-guardrails.md](./agent-runtime/rules/00-guardrails.md), [02-change-safety.md](./agent-runtime/rules/02-change-safety.md) | Host permission deny edit 5 vùng DOAU protected; ask `git add .`/`git add -A`; agent read-only cho review/research/audit |
+| 2. Guardrail trước khi chạy | [00-guardrails.md](./agent-runtime/rules/00-guardrails.md), [02-change-safety.md](./agent-runtime/rules/02-change-safety.md) | Host permission deny edit 5 vùng DOAU protected + ask shell chạm các path này; ask `git add .`/`git add -A`/`git add *` và biến thể; agent read-only cho review/research/audit |
 | 3. Thay đổi nhỏ, đảo ngược được | `02-change-safety.md`, plan/handoff rollback | Branch `feature/...`/`fix/...`, commit nhỏ, không blind staging; [push_to_github.ps1](./push_to_github.ps1) chặn push `main` mặc định, `-DryRun` không đổi index |
 | 4. Verify bằng thực thi | [13-testing.md](./agent-runtime/rules/13-testing.md), [code-quality.md](./evals/checklists/code-quality.md) | Bắt buộc command + output + `file:line` cho test/lint/typecheck/build/app; `run-evals.ps1` chỉ là cổng tĩnh hub |
 | 5. Audit lần 2 độc lập | [14-independent-audit.md](./agent-runtime/rules/14-independent-audit.md), [audit-report.md](./evals/templates/audit-report.md) | Fresh context, chỉ nhận diff/base/spec/acceptance/test results; high-risk cần human sign-off + model khác khi có |
@@ -822,6 +822,16 @@ Always-on rules được nạp qua `agent-runtime/rules/*.md`:
 | 7. Checklist tổng | [agent-workflow.md](./evals/checklists/agent-workflow.md) | Chạy trước khi đánh dấu done; mỗi PASS cần evidence |
 
 Host config (`~/.config/opencode/opencode.jsonc`, `agents/`, `commands/`, `AGENTS.md`) được backup trước khi sửa; `hub-doctor.ps1` kiểm tra permission + agent/command đã đồng bộ.
+
+### 8.5. Push an toàn (`push_to_github.ps1`)
+
+- Mặc định chỉ làm việc trên branch hiện tại; từ chối commit/push trên `main`/`master` nếu thiếu `-AllowMain` + xác nhận.
+- `-DryRun`: chỉ liệt kê file thay đổi + quét nhạy cảm; **không** stage/commit/push, không đổi index/working tree (`GIT_OPTIONAL_LOCKS=0`).
+- `-Paths <danh sách file>`: chỉ nhận **file lá đang tồn tại** trong repo; từ chối `.`, thư mục, glob/pathspec magic, đường dẫn ngoài repo. Không truyền `-Paths` thì lấy file thay đổi từ `git status -z` (kể cả rename) và vẫn phải xác nhận.
+- Từ chối nếu index đã có staged entry trước đó (tránh commit file staged lạ chưa quét). Sau khi stage, quét lại **toàn bộ staged set** thực tế; nếu có file nhạy cảm thì unstage lại.
+- Quét trước khi stage/commit/push: secret/credential path, `.xlsx`/`DOAU_*`/vùng dữ liệu tài chính, PII (email/số điện thoại), secret patterns + credential assignment (có/không quote) trên mọi file text (nhận diện binary, không dựa vào extension; file >5 MB bị chặn để review). Có phát hiện -> chặn, chỉ override bằng `-AllowSensitive` + xác nhận riêng.
+- `-NoPush`: stage + commit local rồi dừng (dùng để test); `CONFIRM_STAGE=yes`, `COMMIT_MSG`, `CONFIRM_PUSH=yes`, `CONFIRM_MAIN_PUSH=yes`, `CONFIRM_REMOTE=yes`, `CONFIRM_SENSITIVE=yes` dùng cho automation có kiểm soát; không set thì script hỏi trực tiếp.
+- Tracked gitlink/nested repository entry **chặn** commit/push (không còn tự động flatten); phải flatten/remove thủ công trước. Script không tự rename branch sang `main`.
 
 ---
 

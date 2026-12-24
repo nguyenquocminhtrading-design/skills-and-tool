@@ -3,7 +3,8 @@ route: bug_diagnosis_and_fix
 description: Clarify, reproduce with a failing test, fix minimally, verify and independently audit a bug.
 persona: agent-personas/roles/senior-dev.md
 chain: prompt-library/chains/bug-fix.md
-checklist: evals/checklists/agent-workflow.md
+checklist: evals/checklists/code-quality.md
+agent_checklist: evals/checklists/agent-workflow.md
 steps:
   - id: contract
     agent: hub-orchestrator
@@ -36,6 +37,7 @@ steps:
     gate: independent_review_approved
     approval: false
   - id: human_signoff
+    when: high_risk
     agent: user
     inputs: [review_report]
     outputs: [signoff_note]
