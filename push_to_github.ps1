@@ -63,6 +63,10 @@ function Resolve-ExplicitFile([string]$Value) {
   if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
     throw "Path must be an existing file inside the repository (directories, '.', globs are rejected): $Value"
   }
+  $fi = Get-Item -LiteralPath $full -Force
+  if (($fi.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+    throw "Symlink/reparse point is not allowed: $Value"
+  }
   return $full.Substring($rootPrefix.Length).Replace('\', '/')
 }
 
@@ -104,56 +108,153 @@ function Get-GitlinkEntries {
   return @(& git ls-files -s | Where-Object { $_ -match '^160000\s' })
 }
 
-function Get-SensitiveFindings([string[]]$RelativePaths) {
+function Get-StagedEntries([string[]]$RelativePaths) {
+  $lsArgs = @('ls-files', '-s', '-z', '--') + $RelativePaths
+  $raw = (& git @lsArgs | Out-String)
+  if ($LASTEXITCODE -ne 0) { throw "git ls-files -s failed" }
+  $entries = New-Object System.Collections.ArrayList
+  foreach ($part in ($raw -split [char]0)) {
+    $entry = $part
+    if ($null -eq $entry) { continue }
+    $entry = $entry.TrimStart("`r", "`n")
+    if ($entry -match '^(\d{6}) ([0-9a-fA-F]+) (\d)\t(.+)$') {
+      $p = $Matches[4].TrimEnd("`r", "`n").Replace('\', '/')
+      [void]$entries.Add([pscustomobject]@{ Mode = $Matches[1]; Sha = $Matches[2]; Path = $p })
+    }
+  }
+  return @($entries)
+}
+
+function Get-GitBlobBytes([string]$Sha) {
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = 'git'
+  $psi.Arguments = "cat-file blob $Sha"
+  $psi.RedirectStandardOutput = $true
+  $psi.RedirectStandardError = $true
+  $psi.UseShellExecute = $false
+  $psi.CreateNoWindow = $true
+  $proc = [System.Diagnostics.Process]::Start($psi)
+  $ms = New-Object System.IO.MemoryStream
+  $proc.StandardOutput.BaseStream.CopyTo($ms)
+  $proc.WaitForExit()
+  if ($proc.ExitCode -ne 0) { throw "git cat-file blob failed for $Sha" }
+  return $ms.ToArray()
+}
+
+$contentPatterns = @(
+  @{ Cat = 'Secret'; Name = 'private-key'; Re = '-----BEGIN [A-Z ]*PRIVATE KEY-----' },
+  @{ Cat = 'Secret'; Name = 'aws-access-key'; Re = 'AKIA[0-9A-Z]{16}' },
+  @{ Cat = 'Secret'; Name = 'github-token'; Re = 'gh[pousr]_[A-Za-z0-9_]{20,}' },
+  @{ Cat = 'Secret'; Name = 'api-key'; Re = 'sk-[A-Za-z0-9_-]{20,}' },
+  @{ Cat = 'Secret'; Name = 'slack-token'; Re = 'xox[baprs]-[A-Za-z0-9-]{10,}' },
+  @{ Cat = 'Secret'; Name = 'credential-assignment'; Re = '(?i)[A-Za-z0-9_]*(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key|token)[A-Za-z0-9_]*\s*[:=]\s*["'']?[^\s"'']{8,}' },
+  @{ Cat = 'PII'; Name = 'email'; Re = '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' },
+  @{ Cat = 'PII'; Name = 'vn-phone'; Re = '(?<!\d)(0\d{9}|\+84\d{9,10})(?!\d)' }
+)
+$maxScanBytes = 5MB
+$protectedRe = '(^|/)(01_raw_drop|02_inputs|03_audit_check|04_reports|99_archive)(/|$)'
+
+function Get-FindingsForPathBytes([string]$Rel, [byte[]]$Bytes, [string]$Mode) {
   $findings = New-Object System.Collections.ArrayList
-  $protectedRe = '(^|/)(01_raw_drop|02_inputs|03_audit_check|04_reports|99_archive)(/|$)'
-  $maxScanBytes = 5MB
-  $contentPatterns = @(
-    @{ Cat = 'Secret'; Name = 'private-key'; Re = '-----BEGIN [A-Z ]*PRIVATE KEY-----' },
-    @{ Cat = 'Secret'; Name = 'aws-access-key'; Re = 'AKIA[0-9A-Z]{16}' },
-    @{ Cat = 'Secret'; Name = 'github-token'; Re = 'gh[pousr]_[A-Za-z0-9_]{20,}' },
-    @{ Cat = 'Secret'; Name = 'api-key'; Re = 'sk-[A-Za-z0-9_-]{20,}' },
-    @{ Cat = 'Secret'; Name = 'slack-token'; Re = 'xox[baprs]-[A-Za-z0-9-]{10,}' },
-    @{ Cat = 'Secret'; Name = 'credential-assignment'; Re = '(?i)\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|token)\b\s*[:=]\s*["'']?[^\s"'']{8,}' },
-    @{ Cat = 'PII'; Name = 'email'; Re = '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' },
-    @{ Cat = 'PII'; Name = 'vn-phone'; Re = '(?<!\d)(0\d{9}|\+84\d{9,10})(?!\d)' }
-  )
-  foreach ($rel in $RelativePaths) {
-    $base = Split-Path -Leaf $rel
-    $lower = $rel.ToLowerInvariant()
-    if (($base -match '^\.env(\.|$)' -and $base -notmatch '\.env\.example$') -or $lower -match '\.(pem|key|p12|pfx)$' -or $lower -match '(^|/)id_rsa' -or $lower -match '(^|/)(credentials?|secrets?)(\.|$)') {
-      [void]$findings.Add([pscustomobject]@{ Category = 'SensitivePath'; Path = $rel; Detail = 'secret/credential file name' })
-      continue
+  $base = Split-Path -Leaf $Rel
+  $lower = $Rel.ToLowerInvariant()
+  $isEnvFile = (($base -match '(?i)^\.env(\.|$)' -or $base -match '(?i)\.env$' -or $base -match '(?i)^\.envrc$') -and ($base -notmatch '(?i)(^|\.)env\.example$'))
+  if ($isEnvFile -or $lower -match '\.(pem|key|p12|pfx)$' -or $lower -match '(^|/)id_rsa' -or $lower -match '(^|/)(credentials?|secrets?)(\.|$)') {
+    [void]$findings.Add([pscustomobject]@{ Category = 'SensitivePath'; Path = $Rel; Detail = 'secret/credential file name' })
+    return @($findings)
+  }
+  if ($lower -match $protectedRe -or $lower -match '(^|/)extracted_data\.json$' -or $base -match '(?i)^DOAU[_-]' -or $lower -match '\.(xlsx|xlsm)$') {
+    [void]$findings.Add([pscustomobject]@{ Category = 'FinancialData'; Path = $Rel; Detail = 'protected data path or spreadsheet filename' })
+    return @($findings)
+  }
+  if ($Mode -eq '120000') {
+    [void]$findings.Add([pscustomobject]@{ Category = 'Symlink'; Path = $Rel; Detail = 'symlink/reparse point is not allowed' })
+    return @($findings)
+  }
+  if ($Mode -eq '160000') {
+    [void]$findings.Add([pscustomobject]@{ Category = 'Gitlink'; Path = $Rel; Detail = 'nested repository/gitlink is not allowed' })
+    return @($findings)
+  }
+  if ($null -eq $Bytes) { return @($findings) }
+  if ($lower -match '\.csv$' -and ($Bytes.Length -gt 1MB -or $base -match '(?i)(doau|aging|ledger|revenue|sales|balance|profit|cash|inventory)')) {
+    [void]$findings.Add([pscustomobject]@{ Category = 'FinancialData'; Path = $Rel; Detail = 'financial-looking CSV' })
+  }
+  if ($Bytes.Length -gt $maxScanBytes) {
+    [void]$findings.Add([pscustomobject]@{ Category = 'ReviewRequired'; Path = $Rel; Detail = 'file larger than 5 MB was not content-scanned' })
+    return @($findings)
+  }
+  $isBinary = $false
+  $text = $null
+  if ($Bytes.Length -ge 4 -and $Bytes[0] -eq 0xFF -and $Bytes[1] -eq 0xFE -and $Bytes[2] -eq 0x00 -and $Bytes[3] -eq 0x00) {
+    $text = [System.Text.Encoding]::UTF32.GetString($Bytes, 4, $Bytes.Length - 4)
+  } elseif ($Bytes.Length -ge 4 -and $Bytes[0] -eq 0x00 -and $Bytes[1] -eq 0x00 -and $Bytes[2] -eq 0xFE -and $Bytes[3] -eq 0xFF) {
+    $be32 = New-Object System.Text.UTF32Encoding($true, $true)
+    $text = $be32.GetString($Bytes, 4, $Bytes.Length - 4)
+  } elseif ($Bytes.Length -ge 2 -and $Bytes[0] -eq 0xFF -and $Bytes[1] -eq 0xFE) {
+    $text = [System.Text.Encoding]::Unicode.GetString($Bytes, 2, $Bytes.Length - 2)
+  } elseif ($Bytes.Length -ge 2 -and $Bytes[0] -eq 0xFE -and $Bytes[1] -eq 0xFF) {
+    $text = [System.Text.Encoding]::BigEndianUnicode.GetString($Bytes, 2, $Bytes.Length - 2)
+  } elseif ($Bytes.Length -ge 3 -and $Bytes[0] -eq 0xEF -and $Bytes[1] -eq 0xBB -and $Bytes[2] -eq 0xBF) {
+    $text = [System.Text.Encoding]::UTF8.GetString($Bytes, 3, $Bytes.Length - 3)
+  } else {
+    $probeLen = [Math]::Min($Bytes.Length, 8192)
+    $hasNul = $false
+    for ($bi = 0; $bi -lt $probeLen; $bi++) { if ($Bytes[$bi] -eq 0) { $hasNul = $true; break } }
+    if ($hasNul) {
+      $isBinary = $true
+      $latin = [System.Text.Encoding]::GetEncoding(28591).GetString($Bytes)
+      $asciiStrings = ([regex]::Matches($latin, '[\x20-\x7E]{4,}') | ForEach-Object { $_.Value }) -join "`n"
+      $text = ([System.Text.Encoding]::Unicode.GetString($Bytes) + "`n" + $asciiStrings)
+    } else {
+      $text = [System.Text.Encoding]::UTF8.GetString($Bytes)
     }
-    if ($lower -match $protectedRe -or $lower -match '(^|/)extracted_data\.json$' -or $base -match '(?i)^DOAU[_-]' -or $lower -match '\.(xlsx|xlsm)$') {
-      [void]$findings.Add([pscustomobject]@{ Category = 'FinancialData'; Path = $rel; Detail = 'protected data path or spreadsheet filename' })
-      continue
-    }
-    $full = Join-Path $root ($rel -replace '/', '\')
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { continue }
-    $item = Get-Item -LiteralPath $full
-    if ($lower -match '\.csv$' -and ($item.Length -gt 1MB -or $base -match '(?i)(doau|aging|ledger|revenue|sales|balance|profit|cash|inventory)')) {
-      [void]$findings.Add([pscustomobject]@{ Category = 'FinancialData'; Path = $rel; Detail = 'financial-looking CSV' })
-    }
-    if ($item.Length -gt $maxScanBytes) {
-      [void]$findings.Add([pscustomobject]@{ Category = 'ReviewRequired'; Path = $rel; Detail = 'file larger than 5 MB was not content-scanned' })
-      continue
-    }
-    $bytes = [System.IO.File]::ReadAllBytes($full)
-    $probeLen = [Math]::Min($bytes.Length, 8192)
-    $isBinary = $false
-    for ($bi = 0; $bi -lt $probeLen; $bi++) { if ($bytes[$bi] -eq 0) { $isBinary = $true; break } }
-    if ($isBinary) { continue }
-    $text = $null
-    try { $text = [System.Text.Encoding]::UTF8.GetString($bytes) } catch { $text = $null }
-    if ($null -eq $text) { continue }
+  }
+  if ($isBinary) {
+    [void]$findings.Add([pscustomobject]@{ Category = 'ReviewRequired'; Path = $Rel; Detail = 'binary/NUL content must be reviewed (blocked)' })
+  }
+  if ($text) {
     foreach ($p in $contentPatterns) {
       if ([regex]::IsMatch($text, $p.Re)) {
-        [void]$findings.Add([pscustomobject]@{ Category = $p.Cat; Path = $rel; Detail = $p.Name })
+        [void]$findings.Add([pscustomobject]@{ Category = $p.Cat; Path = $Rel; Detail = $p.Name })
       }
     }
   }
   return @($findings)
+}
+
+function Get-SensitiveFindings([string[]]$RelativePaths) {
+  $all = New-Object System.Collections.ArrayList
+  foreach ($rel in $RelativePaths) {
+    $full = Join-Path $root ($rel -replace '/', '\')
+    $bytes = $null
+    if (Test-Path -LiteralPath $full -PathType Leaf) {
+      $fi = Get-Item -LiteralPath $full -Force
+      if (($fi.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+        [void]$all.Add([pscustomobject]@{ Category = 'Symlink'; Path = $rel; Detail = 'symlink/reparse point is not allowed' })
+        continue
+      }
+      $bytes = [System.IO.File]::ReadAllBytes($full)
+    }
+    foreach ($f in @(Get-FindingsForPathBytes $rel $bytes '')) { [void]$all.Add($f) }
+  }
+  return @($all)
+}
+
+function Get-StagedFindings([object[]]$Entries) {
+  $all = New-Object System.Collections.ArrayList
+  foreach ($e in $Entries) {
+    if ($e.Mode -eq '120000') {
+      [void]$all.Add([pscustomobject]@{ Category = 'Symlink'; Path = $e.Path; Detail = 'symlink staged (rejected)' })
+      continue
+    }
+    if ($e.Mode -eq '160000') {
+      [void]$all.Add([pscustomobject]@{ Category = 'Gitlink'; Path = $e.Path; Detail = 'nested repository/gitlink staged (rejected)' })
+      continue
+    }
+    $bytes = Get-GitBlobBytes $e.Sha
+    foreach ($f in @(Get-FindingsForPathBytes $e.Path $bytes $e.Mode)) { [void]$all.Add($f) }
+  }
+  return @($all)
 }
 
 function Show-Findings([object[]]$Findings) {
@@ -248,6 +349,8 @@ Show-Findings $findings
 $sensitiveOverrideConfirmed = $false
 
 if ($findings.Count -gt 0) {
+  $symlinks = @($findings | Where-Object { $_.Category -eq 'Symlink' })
+  if ($symlinks.Count -gt 0) { throw "Symlink/reparse point candidates are not allowed; replace with regular files." }
   if (-not $AllowSensitive) {
     throw "Sensitive content detected; staging/commit/push blocked. Remove the sensitive files or review and re-run with -AllowSensitive."
   }
@@ -277,9 +380,14 @@ try {
     throw "Unexpected staged entries after add: $($unexpected -join ', ')"
   }
 
-  $stagedGitlinks = @(& git diff --cached --raw | Where-Object { $_ -match '^:160000\s' })
+  $stagedEntries = @(Get-StagedEntries $stagedNow)
+  $stagedGitlinks = @($stagedEntries | Where-Object { $_.Mode -eq '160000' })
   if ($stagedGitlinks.Count -gt 0) {
     throw "Staged gitlink entries detected; resolve them manually before committing."
+  }
+  $rawGitlinks = @(& git diff --cached --raw | Where-Object { $_ -match '^:(?:000000|160000) 160000\s' })
+  if ($rawGitlinks.Count -gt 0) {
+    throw "Staged gitlink entries detected in raw diff; resolve them manually before committing."
   }
 
   if ($stagedNow.Count -eq 0) {
@@ -287,12 +395,18 @@ try {
     exit 0
   }
 
-  $postFindings = @(Get-SensitiveFindings $stagedNow)
+  $postFindings = @(Get-StagedFindings $stagedEntries)
+  $postSymlinks = @($postFindings | Where-Object { $_.Category -eq 'Symlink' -or $_.Category -eq 'Gitlink' })
+  if ($postSymlinks.Count -gt 0) {
+    Show-Findings $postFindings
+    throw "Symlink/gitlink entry detected in staged index; staging rolled back."
+  }
   if ($postFindings.Count -gt 0) {
     if (-not $AllowSensitive -or (-not $sensitiveOverrideConfirmed -and -not (Confirm-SensitiveOverride))) {
       Show-Findings $postFindings
-      throw "Sensitive content detected in actual staged files; staging rolled back."
+      throw "Sensitive content detected in actual staged blobs; staging rolled back."
     }
+    Show-Findings $postFindings
   }
 } catch {
   Unstage-Candidates $candidates
