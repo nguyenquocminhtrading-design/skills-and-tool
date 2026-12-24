@@ -64,7 +64,7 @@ Khi cần thêm package, AI phải:
 - **OS**: Windows 11
 - **Shell**: PowerShell
 - **Editor**: Cursor / VS Code
-- **Workspace root**: `C:\Users\minhnq\Documents\GitHub\skills-and-tool\`
+- **Workspace root**: see `user-preferences.local.md` (machine-specific, gitignored)
 
 ---
 

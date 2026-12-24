@@ -31,6 +31,46 @@
       "name": "Awesome Agent Skills Catalog",
       "path": "awesome-agent-skills/awesome-agent-skills/README.md",
       "use_for": "Find a domain skill by catalog lookup"
+    },
+    "hub-router": {
+      "name": "Hub Router",
+      "path": "agent-runtime/skills/hub-router/SKILL.md",
+      "use_for": "Route requests through hub-router.json before acting"
+    },
+    "hub-workflow": {
+      "name": "Hub Workflow",
+      "path": "agent-runtime/skills/hub-workflow/SKILL.md",
+      "use_for": "Execute structured workflows with gates and approvals"
+    },
+    "hub-code-rules": {
+      "name": "Hub Code Rules",
+      "path": "agent-runtime/skills/hub-code-rules/SKILL.md",
+      "use_for": "Baseline code conventions and stack rules"
+    },
+    "hub-file-rules": {
+      "name": "Hub File Rules",
+      "path": "agent-runtime/skills/hub-file-rules/SKILL.md",
+      "use_for": "File creation, naming, artifact placement and cleanup"
+    },
+    "hub-memory": {
+      "name": "Hub Memory",
+      "path": "agent-runtime/skills/hub-memory/SKILL.md",
+      "use_for": "Load and update project memory and learned patterns"
+    },
+    "hub-personalization": {
+      "name": "Hub Personalization",
+      "path": "agent-runtime/skills/hub-personalization/SKILL.md",
+      "use_for": "Merge user/project/task preferences with precedence"
+    },
+    "citation-audit": {
+      "name": "Citation Auditor",
+      "path": "citation-auditor/SKILL.md",
+      "use_for": "Verify citation claims against source snapshots with verbatim quotes"
+    },
+    "research-audit-paper": {
+      "name": "Research Paper Audit",
+      "path": "citation-auditor/skills/audit-paper/SKILL.md",
+      "use_for": "4-layer research paper audit (structure, argument, citations, style)"
     }
   },
   "design_styles_quick": {

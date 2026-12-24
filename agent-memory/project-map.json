@@ -1,8 +1,8 @@
 {
-  "version": "1",
+  "version": "2",
   "projects": {
     "ai-cv-generator": {
-      "workspace": null,
+      "workspace": "C:/Users/Acer/Desktop/My carrer/AI CV generator",
       "context": "projects/ai-cv-generator/context.md",
       "decisions": "projects/ai-cv-generator/decisions.md",
       "bugs": "projects/ai-cv-generator/bugs.md"

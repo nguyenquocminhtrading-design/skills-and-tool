@@ -1,0 +1,40 @@
+id: feature-build
+route: feature_build_end_to_end
+description: Build a feature end-to-end with minimal, tested changes.
+persona: agent-personas/fullstack-architect.md
+chain: prompt-library/chains/feature-build.md
+checklist: evals/checklists/code-quality.md
+steps:
+  - id: requirements
+    agent: hub-orchestrator
+    skill: hub-router
+    inputs: [user_request]
+    outputs: [user_story, acceptance_criteria, out_of_scope, edge_cases]
+    gate: acceptance_criteria_non_empty
+    approval: false
+  - id: design
+    agent: hub-orchestrator
+    skill: hub-workflow
+    inputs: [acceptance_criteria]
+    outputs: [implementation_plan, file_list, risk_notes]
+    gate: plan_reviewed
+    approval: true
+  - id: implement
+    agent: hub-implementer
+    skill: hub-code-rules
+    inputs: [implementation_plan]
+    outputs: [diff, tests]
+    gate: tests_pass
+    approval: false
+  - id: review
+    agent: hub-reviewer
+    inputs: [diff]
+    outputs: [review_report]
+    gate: no_critical_or_high_findings
+    approval: false
+  - id: handoff
+    agent: hub-orchestrator
+    skill: hub-workflow
+    outputs: [handoff_report]
+    gate: checklist_passed
+    approval: false

@@ -1,0 +1,42 @@
+id: data-audit
+route: financial_accounting_audit
+description: Audit financial data with traceable sources, recomputation, tie-outs and findings register.
+persona: agent-personas/fa-auditor.md
+checklist: evals/checklists/financial-audit.md
+steps:
+  - id: scope_and_materiality
+    agent: hub-orchestrator
+    inputs: [audit_request]
+    outputs: [scope, standards, materiality_config]
+    gate: materiality_defined_with_base
+    approval: true
+  - id: intake
+    agent: hub-data-auditor
+    skill: hub-memory
+    inputs: [source_files]
+    outputs: [source_manifest, snapshots_with_hash]
+    gate: every_source_has_sha256
+    approval: false
+  - id: prepare
+    agent: hub-data-auditor
+    inputs: [snapshots]
+    outputs: [data_dictionary, profiling_report, exceptions]
+    gate: profiling_passed
+    approval: false
+  - id: recompute
+    agent: hub-data-auditor
+    inputs: [data_dictionary]
+    outputs: [recompute_results, tie_out_report]
+    gate: zero_material_differences
+    approval: false
+  - id: evaluate
+    agent: hub-data-auditor
+    inputs: [tie_out_report]
+    outputs: [findings_register, conclusion]
+    gate: every_fail_has_finding
+    approval: false
+  - id: report
+    agent: hub-data-auditor
+    outputs: [audit_report]
+    gate: signoff_recorded
+    approval: false

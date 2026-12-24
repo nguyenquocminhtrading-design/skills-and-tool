@@ -8,8 +8,9 @@ description: Audit a single citation claim from claims.jsonl against its source 
 For the given `claim_id`:
 
 1. **Read the claim**: Read the claim sentence and its surrounding paragraph from `claims.jsonl`.
-2. **Acquire the source**:
-   - Prefer the PDF attachment in Zotero storage (read-only) and convert it to plain text using `tools/extract_pdf_text.py` into `cache/<cite_key>.txt`.
+2. **Acquire & Search the source (Default: `paper-qa`)**:
+   - Use **`paper-qa`** (located in `../paper-qa`) as the default engine for PDF indexing, Re-ranking & Contextual Summarization (RCS), and contradiction detection across local Zotero PDFs.
+   - Always save the extracted plain text of the cited source into `cache/<cite_key>.txt` (via `tools/extract_pdf_text.py` or `paper-qa` text export) so `tools/validate_report.py` can deterministically verify the verbatim quote.
    - If no local PDF exists, use the DOI link or URL from `library.json` (via Browser subagent if paywalled/JS-rendered) and save the full extracted text into `cache/<cite_key>.txt`.
 3. **Confirm identity**:
    - Verify that title, authors, year, and venue match `library.json`.

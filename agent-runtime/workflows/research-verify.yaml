@@ -1,0 +1,36 @@
+id: research-verify
+route: research_and_citation
+description: Verify claims against primary sources with snapshots and deterministic validation.
+persona: agent-personas/technical-writer.md
+checklist: null
+steps:
+  - id: collect
+    agent: hub-researcher
+    inputs: [claims_or_questions]
+    outputs: [claims_list, source_list]
+    gate: sources_identified
+    approval: false
+  - id: snapshot
+    agent: hub-researcher
+    skill: hub-workflow
+    inputs: [source_list]
+    outputs: [cache_snapshots, metadata_check]
+    gate: snapshots_saved
+    approval: false
+  - id: evaluate
+    agent: hub-researcher
+    inputs: [claims_list, cache_snapshots]
+    outputs: [reports_json]
+    gate: verbatim_quote_present
+    approval: false
+  - id: validate
+    agent: hub-researcher
+    inputs: [reports_json]
+    outputs: [validation_result]
+    gate: validate_report_exit_zero
+    approval: false
+  - id: report
+    agent: hub-researcher
+    outputs: [audit_report]
+    gate: no_unverifiable_claims_marked_supported
+    approval: false

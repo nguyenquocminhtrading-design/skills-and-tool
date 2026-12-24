@@ -17,8 +17,9 @@ Before auditing, run `python tools/extract_paper_structure.py manuscript/<file>.
 - Trace the core thread: **Research Gap $\rightarrow$ Research Question / Hypothesis $\rightarrow$ Evidence (Results) $\rightarrow$ Conclusion**.
 - Flag unsupported leaps, conclusions that overclaim beyond the Results, or Research Questions left unanswered.
 
-### Layer 3: Citation & Evidence (Strict Verification)
-- Run the `verify-citation` skill on `claims.jsonl` and verify with `python tools/validate_report.py`.
+### Layer 3: Citation & Evidence (Strict Verification — Default: `paper-qa`)
+- Use **`paper-qa`** (`../paper-qa`) as the default engine for RCS (Re-ranking & Contextual Summarization), citation grounding, and cross-paper contradiction detection.
+- Run the `verify-citation` skill on `claims.jsonl` and verify every verbatim quote deterministically with `python tools/validate_report.py`.
 - Summarize any `NOT_SUPPORTED`, `CONTRADICTED`, `UNVERIFIABLE`, or `WRONG_SOURCE` items.
 
 ### Layer 4: Academic Style, Consistency & Formatting

@@ -1,0 +1,37 @@
+id: bug-fix
+route: bug_diagnosis_and_fix
+description: Reproduce, diagnose, fix minimally and verify a bug.
+persona: agent-personas/roles/senior-dev.md
+chain: prompt-library/chains/bug-fix.md
+checklist: evals/checklists/code-quality.md
+steps:
+  - id: gather
+    agent: hub-orchestrator
+    inputs: [bug_report]
+    outputs: [error_message, repro_steps, environment]
+    gate: repro_steps_present
+    approval: false
+  - id: reproduce
+    agent: hub-implementer
+    inputs: [repro_steps]
+    outputs: [failing_test]
+    gate: failing_test_exists
+    approval: false
+  - id: fix
+    agent: hub-implementer
+    skill: ponytail-audit
+    inputs: [failing_test]
+    outputs: [diff]
+    gate: tests_pass
+    approval: false
+  - id: review
+    agent: hub-reviewer
+    inputs: [diff]
+    outputs: [review_report]
+    gate: no_critical_or_high_findings
+    approval: false
+  - id: handoff
+    agent: hub-orchestrator
+    outputs: [handoff_report, memory_update]
+    gate: checklist_passed
+    approval: false

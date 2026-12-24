@@ -1,0 +1,39 @@
+id: design-review
+route: web_design_landing_page
+description: Design/implement UI with review against design and accessibility checklist.
+persona: agent-personas/frontend-specialist.md
+chain: prompt-library/chains/design-review.md
+checklist: evals/checklists/ui-design.md
+steps:
+  - id: analyze
+    agent: hub-frontend
+    inputs: [design_brief_or_screenshot]
+    outputs: [visual_analysis, component_list]
+    gate: component_list_non_empty
+    approval: false
+  - id: plan
+    agent: hub-frontend
+    skill: hub-workflow
+    inputs: [component_list]
+    outputs: [implementation_plan, build_order]
+    gate: plan_reviewed
+    approval: true
+  - id: implement
+    agent: hub-frontend
+    skill: hub-code-rules
+    inputs: [implementation_plan]
+    outputs: [diff]
+    gate: formatter_clean
+    approval: false
+  - id: review
+    agent: hub-reviewer
+    skill: hub-file-rules
+    inputs: [diff]
+    outputs: [review_report]
+    gate: accessibility_and_design_checklist
+    approval: false
+  - id: handoff
+    agent: hub-frontend
+    outputs: [handoff_report]
+    gate: checklist_passed
+    approval: false

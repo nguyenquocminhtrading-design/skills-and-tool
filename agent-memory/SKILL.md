@@ -19,13 +19,14 @@ LLMs have no persistent memory across sessions. Without explicit context files, 
 
 ## Session Start Protocol
 ```
-1. Load global/user-preferences.md
-2. Resolve project with agent-memory/resolve-project.ps1
+1. Load global/user-preferences.md (+ user-preferences.local.md if present)
+2. Resolve project: .hub-project marker -> workspace match in project-map.json -> AGENT_PROJECT_NAME
 3. Load the resolved context.md
 4. Load the resolved decisions.md only when making architectural decisions
 5. Proceed with task
 6. Update context.md if anything important changed
 ```
+Precedence: guardrails > user profile > project profile > task instruction > learned patterns (see `agent-runtime/rules/30-personalization.md`). Machine-specific values belong in `user-preferences.local.md` (gitignored).
 
 Project resolution is explicit:
 - Pass `-ProjectName`.

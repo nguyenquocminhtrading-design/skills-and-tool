@@ -12,6 +12,8 @@ Run these checklists before marking any task as "done."
 | UI Design | `checklists/ui-design.md` | Generated UI components, layouts |
 | API Design | `checklists/api-design.md` | Generated API specs/routes |
 | Performance | `checklists/performance.md` | Frontend + backend performance |
+| File & Artifact Hygiene | `checklists/file-hygiene.md` | File creation, naming, encoding, cleanup, evidence |
+| Financial Audit | `checklists/financial-audit.md` | Financial data tie-out and audit evidence |
 
 ## Benchmark Log
 Track scores over time: `benchmarks/benchmark-log.md`

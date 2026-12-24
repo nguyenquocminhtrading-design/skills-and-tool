@@ -116,6 +116,13 @@
       "status": "active",
       "path": "agent-memory",
       "entry": "agent-memory/SKILL.md"
+    },
+    {
+      "id": 17,
+      "name": "agent-runtime",
+      "status": "active",
+      "path": "agent-runtime",
+      "entry": "agent-runtime/README.md"
     }
   ],
   "required_root_files": [
@@ -124,5 +131,5 @@
     "skills-index-summary.json",
     "verify-hub.ps1"
   ],
-  "active_layer_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16]
+  "active_layer_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 17]
 }

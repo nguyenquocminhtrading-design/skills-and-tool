@@ -132,3 +132,17 @@ Mọi tác vụ có dữ liệu hoặc luồng chạy phải tuân thủ quy tr�
 
 ## Python Environment
 - Prefer installing Python packages into the global/system Python (`python -m pip install ...`) rather than creating per-project `.venv` virtual environments, unless explicitly requested otherwise.
+
+---
+
+## Definition of Done (code / data tasks)
+
+A task is done only when:
+- [ ] Relevant tests/validators pass (or the reason they were not run is recorded)
+- [ ] Checklists executed: `evals/checklists/code-quality.md`, `evals/checklists/file-hygiene.md`, plus domain checklist
+- [ ] Handoff written using `evals/templates/handoff.md`
+- [ ] Every PASS has evidence (file/sheet/cell or command output)
+- [ ] Memory updated for decisions/bugs/reusable patterns
+- [ ] Guardrails respected (no secrets/PII; confirmations obtained where required)
+
+Runtime rules: `agent-runtime/rules/*`. Orchestrator: `agent-runtime/orchestrator/router.ps1`. See `agent-runtime/README.md`.

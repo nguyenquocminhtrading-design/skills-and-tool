@@ -41,6 +41,12 @@
 - [ ] Public functions/components have JSDoc?
 - [ ] README updated if public API changed?
 
+## File & Artifact Hygiene
+- [ ] No scratch/temp files left in the repository (temp files were under `tmp/` and removed)?
+- [ ] New files use kebab-case (PascalCase components) and live in the correct directory?
+- [ ] UTF-8 (no BOM), LF, final newline; docs have title, date, purpose, status?
+- [ ] Every PASS item records evidence (file/sheet/cell or command output)?
+
 ## Final Score
 - Total items: __
 - ✅ Pass: __
