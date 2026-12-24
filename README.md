@@ -781,8 +781,9 @@ Cổng:
 
 1. Chạy `verify-hub.ps1`.
 2. Xác nhận checklist bắt buộc tồn tại (`code-quality`, `ui-design`, `api-design`, `performance`, `financial-audit`, `file-hygiene`, `report-deliverable`, `agent-workflow`).
-3. Kiểm tra tĩnh guardrail: rule contract/change-safety/audit/metrics, template `plan.md`/handoff, gate trong 5 workflow, `push_to_github.ps1` không còn `git add -A`/`git add .`, `.gitignore` chặn secrets + dữ liệu DOAU.
-4. Thoát mã khác 0 khi graph/checklist/guardrail tĩnh thất bại.
+3. Kiểm tra tĩnh guardrail: rule contract/change-safety/audit/metrics, template `plan.md`/handoff, gate trong 5 workflow, `push_to_github.ps1` không còn blind staging, `.gitignore` chặn secrets + dữ liệu DOAU.
+4. Validate cấu trúc workflow thật bằng YAML parse (`evals/validate_workflows.py`) + kiểm tra `git check-ignore` thật; chạy regression tests của push script trong repo tạm (`agent-runtime/tools/tests/push-to-github.tests.ps1`).
+5. Thoát mã khác 0 khi graph/checklist/cấu trúc workflow/guardrail tĩnh/push tests thất bại.
 
 Cổng eval không thay thế runtime/test/build. Tác vụ code/UI/API/finance cần thêm:
 
@@ -829,9 +830,10 @@ Host config (`~/.config/opencode/opencode.jsonc`, `agents/`, `commands/`, `AGENT
 - `-DryRun`: chỉ liệt kê file thay đổi + quét nhạy cảm; **không** stage/commit/push, không đổi index/working tree (`GIT_OPTIONAL_LOCKS=0`).
 - `-Paths <danh sách file>`: chỉ nhận **file lá đang tồn tại** trong repo; từ chối `.`, thư mục, glob/pathspec magic, đường dẫn ngoài repo. Không truyền `-Paths` thì lấy file thay đổi từ `git status -z` (kể cả rename) và vẫn phải xác nhận.
 - Từ chối nếu index đã có staged entry trước đó (tránh commit file staged lạ chưa quét). Sau khi stage, quét lại **toàn bộ staged set** thực tế; nếu có file nhạy cảm thì unstage lại.
-- Quét trước khi stage/commit/push: secret/credential path, `.xlsx`/`DOAU_*`/vùng dữ liệu tài chính, PII (email/số điện thoại), secret patterns + credential assignment (có/không quote) trên mọi file text (nhận diện binary, không dựa vào extension; file >5 MB bị chặn để review). Có phát hiện -> chặn, chỉ override bằng `-AllowSensitive` + xác nhận riêng.
+- Quét trước khi stage/commit/push: secret/credential path (`.env`, `.env.*`, `*.env`, `.envrc`, `.pem`, ...), `.xlsx`/`DOAU_*`/vùng dữ liệu tài chính, PII (email/số điện thoại), secret patterns + credential assignment (có/không quote, có tiền tố như `DB_PASSWORD=`/`AWS_SECRET_ACCESS_KEY=`) trên mọi file. UTF-16/UTF-32 được decode; file binary/NUL hoặc >5 MB bị chặn để review. Sau khi stage, quét lại **blob thực tế trong index**; symlink/reparse point và gitlink bị chặn (unstage tự động khi fail). Có phát hiện -> chặn, chỉ override bằng `-AllowSensitive` + xác nhận riêng.
 - `-NoPush`: stage + commit local rồi dừng (dùng để test); `CONFIRM_STAGE=yes`, `COMMIT_MSG`, `CONFIRM_PUSH=yes`, `CONFIRM_MAIN_PUSH=yes`, `CONFIRM_REMOTE=yes`, `CONFIRM_SENSITIVE=yes` dùng cho automation có kiểm soát; không set thì script hỏi trực tiếp.
 - Tracked gitlink/nested repository entry **chặn** commit/push (không còn tự động flatten); phải flatten/remove thủ công trước. Script không tự rename branch sang `main`.
+- Regression tests: `agent-runtime/tools/tests/push-to-github.tests.ps1` tạo repo tạm và test DryRun/index hash, chặn nhạy cảm, binary/UTF-16, `.env`/credential tiền tố, path `.`/thư mục/glob, pre-staged index, explicit commit, gitlink; symlink test tự skip nếu OS không cho tạo symlink.
 
 ---
 

@@ -19,6 +19,6 @@ Use before any non-trivial task so work follows the hub protocol instead of ad-h
 3. Inspect the JSON result:
    - `needs_clarification: true` -> ask the user the returned `question`; do not guess the route.
    - Otherwise use `route`, `priority`, `matched_keywords`.
-4. Read only the returned `protocol_files`, plus `persona`, `chain`, `workflow`, `skills`, `checklist` if present.
+4. Read only the returned `protocol_files`, plus `persona`, `chain`, `workflow`, `skills`, `checklist` and `agent_checklist` (if present), `output_template` if present.
 5. Follow `workflow` steps in order; respect contract/plan/branch/verify/independent-review gates and approvals.
 6. State the chosen route + contract briefly at the start of your answer.

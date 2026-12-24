@@ -62,6 +62,9 @@ $requiredFiles = @(
   "agent-runtime/workflows/bug-fix.yaml",
   "agent-runtime/workflows/design-review.yaml",
   "agent-runtime/workflows/data-audit.yaml",
+  "agent-runtime/workflows/research-verify.yaml",
+  "evals/validate_workflows.py",
+  "agent-runtime/tools/tests/push-to-github.tests.ps1",
   "evals/benchmarks/benchmark-log.md",
   ".gitignore",
   "push_to_github.ps1"
@@ -100,6 +103,8 @@ $containsChecks = @(
   @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "evals/checklists/code-quality.md"; Label = "feature-build keeps domain code-quality checklist" },
   @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "agent_checklist: evals/checklists/agent-workflow.md"; Label = "feature-build adds agent-workflow checklist" },
   @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "no_open_questions"; Label = "feature-build contract gate requires no open questions" },
+  @{ Path = "agent-runtime/skills/hub-workflow/SKILL.md"; Text = "agent_checklist"; Label = "hub-workflow skill loads agent_checklist" },
+  @{ Path = "agent-runtime/ledger/README.md"; Text = "human_signoff"; Label = "ledger schema includes human_signoff" },
   @{ Path = "agent-runtime/workflows/bug-fix.yaml"; Text = "failing_test_reproduces_bug"; Label = "bug-fix reproduces with failing test first" },
   @{ Path = "agent-runtime/workflows/bug-fix.yaml"; Text = "independent_review_approved"; Label = "bug-fix has independent review gate" },
   @{ Path = "agent-runtime/workflows/bug-fix.yaml"; Text = "evals/checklists/code-quality.md"; Label = "bug-fix keeps domain code-quality checklist" },
@@ -107,6 +112,12 @@ $containsChecks = @(
   @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "protected_dirs_read_only"; Label = "data-audit keeps protected dirs read-only" },
   @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "human_signoff_recorded"; Label = "data-audit requires human signoff" },
   @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "evals/checklists/financial-audit.md"; Label = "data-audit keeps financial-audit checklist" },
+  @{ Path = "agent-runtime/templates/plan.md"; Text = "High-risk classification"; Label = "plan template has high-risk classification field" },
+  @{ Path = "agent-runtime/templates/handoff.md"; Text = "High-risk:"; Label = "handoff template records high-risk classification" },
+  @{ Path = "agent-runtime/templates/handoff.md"; Text = "Human sign-off"; Label = "handoff template records human sign-off" },
+  @{ Path = "agent-runtime/workflows/design-review.yaml"; Text = "human_signoff"; Label = "design-review has human signoff step" },
+  @{ Path = "agent-runtime/workflows/research-verify.yaml"; Text = "independent_review_approved"; Label = "research-verify has independent review gate" },
+  @{ Path = "agent-runtime/workflows/research-verify.yaml"; Text = "human_signoff"; Label = "research-verify has human signoff step" },
   @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "agent_checklist: evals/checklists/agent-workflow.md"; Label = "data-audit adds agent-workflow checklist" },
   @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "materiality_defined_data_protection_confirmed_and_no_open_questions"; Label = "data-audit gate requires no open questions" },
   @{ Path = "agent-runtime/workflows/design-review.yaml"; Text = "contract_confirmed"; Label = "design-review has contract gate" },
@@ -120,8 +131,31 @@ $containsChecks = @(
 foreach ($c in $containsChecks) {
   $text = Get-HubText $c.Path
   $ok = ($null -ne $text) -and $text.Contains($c.Text)
-  Write-Check $ok $c.Label
+  Write-Check $ok ("static check: " + $c.Label)
 }
+
+# 3b. Real structural validation of workflows (YAML parse + gate semantics)
+$workflowValidator = Join-Path $root "evals\validate_workflows.py"
+$pythonCmd = Get-Command python -ErrorAction SilentlyContinue
+if ($null -ne $pythonCmd -and (Test-Path -LiteralPath $workflowValidator -PathType Leaf)) {
+  $wfOut = (& python $workflowValidator 2>&1 | Out-String)
+  $wfOk = ($LASTEXITCODE -eq 0)
+  Write-Check $wfOk "workflow structural validation (YAML parse + required gates)"
+  if (-not $wfOk) { Write-Host $wfOut.Trim() -ForegroundColor Red }
+} else {
+  Write-Check $false "workflow structural validation requires python + PyYAML + evals/validate_workflows.py"
+}
+
+# 3c. Real gitignore behavior via git check-ignore
+$ignoreSamples = @(".env", "prod.env", "config.pem", "DOAU_Viz_2026-11.xlsx", "01_raw_drop/x")
+$ignoreOk = $true
+foreach ($sample in $ignoreSamples) {
+  & git -C $root check-ignore -q -- $sample
+  if ($LASTEXITCODE -ne 0) { $ignoreOk = $false; Write-Host "  gitignore does not ignore: $sample" -ForegroundColor Yellow }
+}
+& git -C $root check-ignore -q -- "ponytail/ponytail/benchmarks/.env.example"
+if ($LASTEXITCODE -eq 0) { $ignoreOk = $false; Write-Host "  gitignore wrongly ignores .env.example" -ForegroundColor Yellow }
+Write-Check $ignoreOk "gitignore effectively ignores secret/DOAU samples and keeps .env.example"
 
 # 4. Push script and gitignore safety invariants
 $pushText = Get-HubText "push_to_github.ps1"
@@ -130,11 +164,23 @@ if ($null -ne $pushText) {
   Write-Check (-not [regex]::IsMatch($pushText, 'git\s+branch\s+-M\s+main')) "push script never renames branch to main"
   Write-Check ($pushText.Contains('DryRun') -and $pushText.Contains('AllowMain') -and $pushText.Contains('AllowSensitive')) "push script supports DryRun / AllowMain / AllowSensitive"
   Write-Check ($pushText.Contains('CONFIRM_PUSH') -and $pushText.Contains('CONFIRM_STAGE') -and $pushText.Contains('GIT_OPTIONAL_LOCKS')) "push script requires confirmations and disables optional index locks"
-  Write-Check ($pushText.Contains('Resolve-ExplicitFile') -and $pushText.Contains('PathType Leaf') -and $pushText.Contains('already has staged entries') -and $pushText.Contains('Get-StagedPaths') -and $pushText.Contains('postFindings')) "push script rejects non-leaf paths, dirty index, and re-scans staged set"
+  Write-Check ($pushText.Contains('Resolve-ExplicitFile') -and $pushText.Contains('PathType Leaf') -and $pushText.Contains('already has staged entries') -and $pushText.Contains('Get-StagedPaths') -and $pushText.Contains('postFindings')) "static check: push script mentions explicit-file/dirty-index/staged-rescan guards"
+  Write-Check ($pushText.Contains('Get-StagedEntries') -and $pushText.Contains('Get-GitBlobBytes') -and $pushText.Contains('ReparsePoint') -and $pushText.Contains('ReviewRequired')) "static check: push script scans staged blobs, rejects symlinks and flags binary content"
 }
 $ignoreText = Get-HubText ".gitignore"
 if ($null -ne $ignoreText) {
-  Write-Check ($ignoreText.Contains('.env') -and $ignoreText.Contains('DOAU_*') -and $ignoreText.Contains('01_raw_drop/')) "gitignore blocks secrets and DOAU financial data"
+  Write-Check ($ignoreText.Contains('.env') -and $ignoreText.Contains('DOAU_*') -and $ignoreText.Contains('01_raw_drop/')) "static check: gitignore contains secret and DOAU patterns"
+}
+
+# 5. Push script behavior regression tests (temp repo; does not touch hub working tree)
+$pushTests = Join-Path $root "agent-runtime\tools\tests\push-to-github.tests.ps1"
+if (Test-Path -LiteralPath $pushTests -PathType Leaf) {
+  $testOut = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $pushTests 2>&1 | Out-String)
+  $testsOk = ($LASTEXITCODE -eq 0)
+  Write-Check $testsOk "push script regression tests (temp repo: dry-run, blocks, symlink/gitlink, explicit commit)"
+  if (-not $testsOk) { Write-Host (($testOut -split "`r?`n" | Where-Object { $_ -match 'FAIL|Summary' }) -join "`n") -ForegroundColor Red }
+} else {
+  Write-Check $false "push script regression test file exists"
 }
 
 Write-Host ""

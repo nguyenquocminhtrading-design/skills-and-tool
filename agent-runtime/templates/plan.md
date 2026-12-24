@@ -14,6 +14,7 @@
 - **Files forbidden to edit:**
 - **Commands allowed to run:**
 - **Data classification:** public / internal / confidential / financial / PII
+- **High-risk classification:** yes / no (criteria: money/financial logic, DB migration, auth/permissions, production config, host permission, sensitive data)
 - **Ambiguities found -> questions asked to user:**
   - [ ] None, or list question + answer; **do not start editing while a question is open**.
 

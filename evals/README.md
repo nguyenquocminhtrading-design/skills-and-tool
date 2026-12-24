@@ -39,7 +39,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\evals\run-evals.ps1
 The gate:
 1. Runs `verify-hub.ps1` with a nonzero exit on graph or schema failure.
 2. Confirms every required checklist exists (code-quality, ui-design, api-design, performance, financial-audit, file-hygiene, report-deliverable, agent-workflow).
-3. Checks guardrail invariants statically: new rules/templates exist, contract/independent-review/human-signoff gates are present in workflows, `push_to_github.ps1` has no blind `git add -A`/`git add .`, `.gitignore` blocks secrets + DOAU data.
-4. Blocks completion when the executable graph or static guardrail checks fail.
+3. Confirms every required checklist exists (code-quality, ui-design, api-design, performance, financial-audit, file-hygiene, report-deliverable, agent-workflow).
+4. Runs structural validation of all workflow YAMLs (parse YAML + contract outputs/no-open-questions/domain+agent checklist/independent review/high-risk sign-off gates) via `evals/validate_workflows.py`.
+5. Checks guardrail invariants statically: rules/templates exist, `push_to_github.ps1` has no blind staging and includes staged-blob/symlink/binary guards, real `git check-ignore` behavior for secrets/DOAU samples.
+6. Runs `agent-runtime/tools/tests/push-to-github.tests.ps1` in a temporary repo (DryRun purity, sensitive blocks, path bypasses, pre-staged index, explicit commit, gitlink; symlink test skipped when OS privilege missing).
+7. Blocks completion when the executable graph, structural checks or push regression tests fail.
 
-This gate is a **hub static check only**. It never runs project tests, lint, typecheck or build - those commands and their outputs must still be recorded in the handoff. The markdown checklists remain human-readable acceptance criteria. They cannot override a failed automated gate.
+This gate still does **not** run project tests, lint, typecheck or build - those commands and their outputs must still be recorded in the handoff. The markdown checklists remain human-readable acceptance criteria. They cannot override a failed automated gate.

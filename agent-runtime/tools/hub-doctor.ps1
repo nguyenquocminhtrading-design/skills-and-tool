@@ -51,6 +51,8 @@ $required = @(
   "agent-runtime/workflows/design-review.yaml",
   "agent-runtime/workflows/data-audit.yaml",
   "agent-runtime/workflows/research-verify.yaml",
+  "evals/validate_workflows.py",
+  "agent-runtime/tools/tests/push-to-github.tests.ps1",
   "agent-runtime/orchestrator/router.ps1",
   "agent-runtime/orchestrator/fixtures/routes.json",
   "agent-runtime/templates/plan.md",
@@ -176,12 +178,21 @@ if (Test-Path -LiteralPath $pushScript) {
   if ($pushText.Contains("AllowMain") -and $pushText.Contains("DryRun") -and $pushText.Contains("AllowSensitive")) { Pass "push script supports DryRun/AllowMain/AllowSensitive" } else { Fail "push script missing safety switches" }
   if ($pushText.Contains("CONFIRM_PUSH") -and $pushText.Contains("CONFIRM_STAGE") -and $pushText.Contains("GIT_OPTIONAL_LOCKS")) { Pass "push script requires confirmations and disables optional index locks" } else { Fail "push script missing confirmations/GIT_OPTIONAL_LOCKS" }
   if ($pushText.Contains("Resolve-ExplicitFile") -and $pushText.Contains("PathType Leaf") -and $pushText.Contains("already has staged entries") -and $pushText.Contains("Get-StagedPaths")) { Pass "push script rejects non-leaf paths, dirty index and re-scans staged set" } else { Fail "push script missing explicit-file/dirty-index/staged-rescan guards" }
+  if ($pushText.Contains("Get-StagedEntries") -and $pushText.Contains("Get-GitBlobBytes") -and $pushText.Contains("ReparsePoint") -and $pushText.Contains("ReviewRequired")) { Pass "push script scans staged blobs, rejects symlinks and flags binary content" } else { Fail "push script missing staged-blob/symlink/binary guards" }
   if ($pushText.Contains("gitlink")) { Pass "push script documents gitlink block policy" } else { Fail "push script missing gitlink block policy" }
 } else { Fail "missing push_to_github.ps1" }
 $gitignorePath = Join-Path $hub ".gitignore"
 if (Test-Path -LiteralPath $gitignorePath) {
   $giText = Get-Content -LiteralPath $gitignorePath -Raw -Encoding UTF8
-  if ($giText.Contains(".env") -and $giText.Contains("DOAU_*") -and $giText.Contains("01_raw_drop/")) { Pass "root .gitignore covers secrets and DOAU data" } else { Fail "root .gitignore missing secret/DOAU patterns" }
+  if ($giText.Contains(".env") -and $giText.Contains("*.env") -and $giText.Contains("DOAU_*") -and $giText.Contains("01_raw_drop/")) { Pass "root .gitignore covers secrets and DOAU data" } else { Fail "root .gitignore missing secret/DOAU patterns" }
+  $giOk = $true
+  foreach ($sample in @(".env", "prod.env", "config.pem", "DOAU_Viz_2026-11.xlsx", "01_raw_drop/x")) {
+    & git -C $hub check-ignore -q -- $sample
+    if ($LASTEXITCODE -ne 0) { $giOk = $false }
+  }
+  & git -C $hub check-ignore -q -- "ponytail/ponytail/benchmarks/.env.example"
+  if ($LASTEXITCODE -eq 0) { $giOk = $false }
+  if ($giOk) { Pass "gitignore behavior verified with git check-ignore samples" } else { Fail "gitignore behavior check failed for secret/DOAU samples" }
 } else { Fail "missing root .gitignore" }
 
 # 6. Router fixtures

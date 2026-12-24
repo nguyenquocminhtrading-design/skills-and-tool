@@ -14,3 +14,4 @@
 - Never run blind `git add .` or `git add -A`; stage explicit paths after reviewing `git status` and the staged diff.
 - Before risky changes, ensure a clean tree/backup or stash; report how to roll back.
 - Never force-push or rewrite shared history.
+- Before commit/push, scan the actual staged blobs (not just the working tree), including binary/NUL, UTF-16, `*.env`/`.env*`/`.envrc` filenames and prefixed credential assignments; reject symlinks/gitlinks; run `agent-runtime/tools/tests/push-to-github.tests.ps1` after changing push tooling.
