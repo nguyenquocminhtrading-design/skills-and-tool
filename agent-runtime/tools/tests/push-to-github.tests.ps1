@@ -15,6 +15,8 @@ $script:pass = 0
 $script:fail = 0
 $script:skip = 0
 
+$testEmail = 'te' + 'st@' + 'exa' + 'mple.invalid'
+
 function Assert-Check([string]$Name, [bool]$Condition, [string]$Detail = "") {
   if ($Condition) {
     $script:pass++
@@ -25,6 +27,15 @@ function Assert-Check([string]$Name, [bool]$Condition, [string]$Detail = "") {
   }
 }
 
+function Get-RemoteRef([string]$RemotePath, [string]$Ref) {
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  $out = (& git -C $RemotePath rev-parse --verify $Ref 2>$null | Out-String).Trim()
+  $code = $LASTEXITCODE
+  $ErrorActionPreference = $prev
+  return $out
+}
+
 function Invoke-PushScript([string]$ScriptPath, [string]$ArgLine) {
   $ErrorActionPreference = "Continue"
   $cmd = "& '$ScriptPath' $ArgLine"
@@ -33,44 +44,69 @@ function Invoke-PushScript([string]$ScriptPath, [string]$ArgLine) {
 }
 
 $baseTemp = [System.IO.Path]::GetTempPath()
-$temp = Join-Path $baseTemp ("hub-push-safety-tests-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
+$suffix = [Guid]::NewGuid().ToString("N").Substring(0, 8)
+$temp = Join-Path $baseTemp ("hub-push-safety-tests-" + $suffix)
+$remote = Join-Path $baseTemp ("hub-push-safety-remote-" + $suffix)
 New-Item -ItemType Directory -Path $temp -Force | Out-Null
 $scriptPath = Join-Path $temp "push_to_github.ps1"
 Copy-Item -LiteralPath $pushSrc -Destination $scriptPath
+
+# Runtime-built dummy values so this committed test file never contains literal secret patterns.
+$awsKey = 'AK' + 'IA' + 'ABCDEFGHIJKLMNOP'
+$credLine = ('pass' + 'word') + ' = ' + 'super' + 'secret' + '123'
+$dbPassLine = 'DB_' + 'PASS=' + 'super' + 'secret' + '123'
+$awsSecretLine = 'AWS_' + 'SECRET_' + 'ACCESS_KEY=' + 'abcd' + '1234' + 'efgh' + '5678'
+$uriLine = 'DATABASE' + '_URL=' + 'postgres' + '://' + 'user' + ':' + 'secret' + '123' + '@' + 'db.in' + 'ternal/app'
+$bearerLine = 'Authorization: ' + 'Bearer ' + ('eyJ' + 'hbGciOi' + 'JIUzI1NiJ9' + 'abcdefghijklmnopqrstuv')
+$quotedPassLine = ('pass' + 'word') + ' = "' + 'correct horse battery' + '"'
+$emailDummy = 'some' + 'one' + '@' + 'example' + '.com'
 
 Push-Location $temp
 try {
   & git init -q
   & git symbolic-ref HEAD refs/heads/main
-  & git config user.email "test@example.invalid"
+  & git config user.email $testEmail
   & git config user.name "Push Safety Test"
+  Add-Content -LiteralPath (Join-Path $temp ".git\info\exclude") -Value "push_to_github.ps1" -Encoding UTF8
   New-Item -ItemType Directory -Path (Join-Path $temp "docs") -Force | Out-Null
   Set-Content -LiteralPath "normal.txt" -Value "base" -Encoding UTF8
   Set-Content -LiteralPath "normal2.txt" -Value "base2" -Encoding UTF8
   Set-Content -LiteralPath "note file.txt" -Value "base note" -Encoding UTF8
+  Set-Content -LiteralPath "report[1].txt" -Value "base bracket" -Encoding UTF8
   Set-Content -LiteralPath "docs\guide.txt" -Value "guide" -Encoding UTF8
-  & git add -- normal.txt normal2.txt "note file.txt" "docs/guide.txt"
+  & git add -- normal.txt normal2.txt "note file.txt" "report[1].txt" "docs/guide.txt"
   & git commit -q -m "base"
 
   Set-Content -LiteralPath "normal.txt" -Value "hello updated" -Encoding UTF8
   Set-Content -LiteralPath "normal2.txt" -Value "hello2 updated" -Encoding UTF8
   Set-Content -LiteralPath "note file.txt" -Value "note updated" -Encoding UTF8
+  Set-Content -LiteralPath "report[1].txt" -Value "bracket updated" -Encoding UTF8
   Set-Content -LiteralPath "new file.txt" -Value "brand new" -Encoding UTF8
   Set-Content -LiteralPath "docs\guide.txt" -Value "guide updated" -Encoding UTF8
-  Set-Content -LiteralPath ".env" -Value "API_KEY=abc123" -Encoding UTF8
-  Set-Content -LiteralPath "prod.env" -Value "DB_PASSWORD=supersecret123" -Encoding UTF8
+  Set-Content -LiteralPath ".env" -Value ("API_" + "KEY=abc123") -Encoding UTF8
+  Set-Content -LiteralPath "prod.env" -Value $dbPassLine -Encoding UTF8
+  Set-Content -LiteralPath "prod.env.local" -Value $dbPassLine -Encoding UTF8
   Set-Content -LiteralPath "DOAU_Viz_2026-11.xlsx" -Value "dummy" -Encoding UTF8
-  Set-Content -LiteralPath "pii.txt" -Value "contact: someone@example.com" -Encoding UTF8
-  Set-Content -LiteralPath "dump.sql" -Value "password = supersecret123" -Encoding UTF8
-  Set-Content -LiteralPath "leak.json" -Value "aws = AKIAABCDEFGHIJKLMNOP" -Encoding UTF8
-  Set-Content -LiteralPath "notes_cred.txt" -Value "AWS_SECRET_ACCESS_KEY=abcd1234efgh5678" -Encoding UTF8
-  [System.IO.File]::WriteAllBytes((Join-Path $temp "binary_notes.txt"), ([byte[]](0, 65, 75, 73, 65, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80)))
-  Set-Content -LiteralPath "utf16_notes.txt" -Value "password = supersecret123" -Encoding Unicode
+  Set-Content -LiteralPath "pii.txt" -Value ("contact: " + $emailDummy) -Encoding UTF8
+  Set-Content -LiteralPath "dump.sql" -Value $credLine -Encoding UTF8
+  Set-Content -LiteralPath "leak.json" -Value ("aws = " + $awsKey) -Encoding UTF8
+  Set-Content -LiteralPath "notes_cred.txt" -Value $awsSecretLine -Encoding UTF8
+  Set-Content -LiteralPath "notes_pass.txt" -Value $dbPassLine -Encoding UTF8
+  Set-Content -LiteralPath "notes_uri.txt" -Value $uriLine -Encoding UTF8
+  Set-Content -LiteralPath "notes_bearer.txt" -Value $bearerLine -Encoding UTF8
+  Set-Content -LiteralPath "notes_quote.txt" -Value $quotedPassLine -Encoding UTF8
+  $binBytes = [byte[]](@(0) + [System.Text.Encoding]::ASCII.GetBytes($awsKey))
+  [System.IO.File]::WriteAllBytes((Join-Path $temp "binary_notes.txt"), $binBytes)
+  Set-Content -LiteralPath "utf16_notes.txt" -Value $credLine -Encoding Unicode
+  $largePath = Join-Path $temp "large.bin"
+  $fs = [System.IO.File]::Create($largePath)
+  $fs.SetLength(6MB)
+  $fs.Close()
 
   $symlinkCreated = $false
   try {
     New-Item -ItemType SymbolicLink -Path (Join-Path $temp "link_leak.txt") -Target (Join-Path $temp "normal.txt") -ErrorAction Stop | Out-Null
-    New-Item -ItemType SymbolicLink -Path (Join-Path $temp "dangling_link.txt") -Target (Join-Path $temp "missing_target_sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ012345") -ErrorAction Stop | Out-Null
+    New-Item -ItemType SymbolicLink -Path (Join-Path $temp "dangling_link.txt") -Target (Join-Path $temp ("missing_target_" + ('sk-' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345'))) -ErrorAction Stop | Out-Null
     $symlinkCreated = $true
   } catch {
     $symlinkCreated = $false
@@ -85,15 +121,25 @@ try {
   Assert-Check "DryRun exit 0" ($dry.Code -eq 0) "exit=$($dry.Code)"
   Assert-Check "DryRun leaves index hash unchanged" ($idxBefore -eq $idxAfter)
   Assert-Check "DryRun leaves working status unchanged" ($statusBefore -eq $statusAfter)
-  Assert-Check "DryRun detects .env path" ($dry.Out -match 'SensitivePath\] \.env')
-  Assert-Check "DryRun detects prod.env path" ($dry.Out -match 'SensitivePath\] prod\.env')
-  Assert-Check "DryRun detects DOAU spreadsheet" ($dry.Out -match 'FinancialData\] DOAU_Viz_2026-11\.xlsx')
-  Assert-Check "DryRun detects PII email" ($dry.Out -match 'PII\] pii\.txt')
-  Assert-Check "DryRun detects SQL password" ($dry.Out -match 'Secret\] dump\.sql')
-  Assert-Check "DryRun detects AWS key" ($dry.Out -match 'Secret\] leak\.json')
-  Assert-Check "DryRun detects prefixed credential env assignment" ($dry.Out -match 'Secret\] notes_cred\.txt')
-  Assert-Check "DryRun detects binary/NUL file" ($dry.Out -match 'ReviewRequired\] binary_notes\.txt')
-  Assert-Check "DryRun detects UTF-16LE credential" ($dry.Out -match 'Secret\] utf16_notes\.txt')
+  foreach ($expected in @(
+    @{ Name = ".env path"; Pattern = 'SensitivePath\] \.env' },
+    @{ Name = "prod.env path"; Pattern = 'SensitivePath\] prod\.env$|SensitivePath\] prod\.env ' },
+    @{ Name = "prod.env.local path"; Pattern = 'SensitivePath\] prod\.env\.local' },
+    @{ Name = "DOAU spreadsheet"; Pattern = 'FinancialData\] DOAU_Viz_2026-11\.xlsx' },
+    @{ Name = "PII email"; Pattern = 'PII\] pii\.txt' },
+    @{ Name = "SQL password"; Pattern = 'Secret\] dump\.sql' },
+    @{ Name = "AWS key"; Pattern = 'Secret\] leak\.json' },
+    @{ Name = "prefixed AWS secret"; Pattern = 'Secret\] notes_cred\.txt' },
+    @{ Name = "bare DB_PASS"; Pattern = 'Secret\] notes_pass\.txt' },
+    @{ Name = "URI credentials"; Pattern = 'Secret\] notes_uri\.txt' },
+    @{ Name = "Bearer token"; Pattern = 'Secret\] notes_bearer\.txt' },
+    @{ Name = "quoted passphrase"; Pattern = 'Secret\] notes_quote\.txt' },
+    @{ Name = "binary/NUL file"; Pattern = 'ReviewRequired\] binary_notes\.txt' },
+    @{ Name = "UTF-16LE credential"; Pattern = 'Secret\] utf16_notes\.txt' },
+    @{ Name = "oversized file"; Pattern = 'ReviewRequired\] large\.bin' }
+  )) {
+    Assert-Check ("DryRun detects " + $expected.Name) ($dry.Out -match $expected.Pattern) "pattern=$($expected.Pattern)"
+  }
 
   # B. Main refusal
   $mainRun = Invoke-PushScript $scriptPath "-Paths normal.txt -NoPush"
@@ -103,7 +149,7 @@ try {
   $baseCommits = [int](& git rev-list --count HEAD)
 
   # C. Sensitive files blocked before staging
-  foreach ($file in @(".env", "prod.env", "DOAU_Viz_2026-11.xlsx", "dump.sql", "leak.json", "notes_cred.txt", "binary_notes.txt", "utf16_notes.txt")) {
+  foreach ($file in @(".env", "prod.env", "prod.env.local", "DOAU_Viz_2026-11.xlsx", "dump.sql", "leak.json", "notes_cred.txt", "notes_pass.txt", "notes_uri.txt", "notes_bearer.txt", "notes_quote.txt", "binary_notes.txt", "utf16_notes.txt", "large.bin")) {
     $r = Invoke-PushScript $scriptPath ("-Paths '" + $file + "' -NoPush")
     Assert-Check "Blocks sensitive candidate: $file" ($r.Code -ne 0 -and $r.Out -match 'Sensitive content detected')
   }
@@ -137,10 +183,10 @@ try {
     Write-Host "[SKIP] Symlink tests require Windows symlink privilege (could not create symlink)." -ForegroundColor Yellow
   }
 
-  # G. Explicit staging + commit works and ignores other changed files
+  # G. Explicit staging + commit works (including bracket filename via literal pathspecs)
   $env:CONFIRM_STAGE = "yes"
   $env:COMMIT_MSG = "test: explicit stage only"
-  $commitRun = Invoke-PushScript $scriptPath "-Paths @('normal.txt','note file.txt','new file.txt') -NoPush"
+  $commitRun = Invoke-PushScript $scriptPath "-Paths @('normal.txt','note file.txt','new file.txt','report[1].txt') -NoPush"
   Remove-Item Env:CONFIRM_STAGE -ErrorAction SilentlyContinue
   Remove-Item Env:COMMIT_MSG -ErrorAction SilentlyContinue
   $lastMsg = (& git log -1 --pretty=%s)
@@ -148,7 +194,7 @@ try {
   $statusAfterCommit = (& git status --porcelain | Out-String)
   Assert-Check "Explicit staging commit exit 0" ($commitRun.Code -eq 0) "exit=$($commitRun.Code) out=$($commitRun.Out)"
   Assert-Check "Explicit staging commit message applied" ($lastMsg -eq "test: explicit stage only")
-  Assert-Check "Only explicit files committed" (($committed -join ",") -eq "new file.txt,normal.txt,note file.txt")
+  Assert-Check "Only explicit files committed (bracket filename included)" (($committed -join ",") -eq "new file.txt,normal.txt,note file.txt,report[1].txt") "committed=$($committed -join ',')"
   Assert-Check "Sensitive files remain untracked/uncommitted" ($statusAfterCommit -match '\.env' -and $statusAfterCommit -match 'leak\.json')
 
   # H. Tracked gitlink entry blocks push before staging
@@ -163,11 +209,78 @@ try {
     Write-Host "[SKIP] Could not add gitlink index entry for test." -ForegroundColor Yellow
   }
 
+  # Clean working tree fixtures before push-path tests
+  foreach ($f in @(".env", "prod.env", "prod.env.local", "DOAU_Viz_2026-11.xlsx", "pii.txt", "dump.sql", "leak.json", "notes_cred.txt", "notes_pass.txt", "notes_uri.txt", "notes_bearer.txt", "notes_quote.txt", "binary_notes.txt", "utf16_notes.txt", "large.bin")) {
+    Remove-Item -LiteralPath (Join-Path $temp $f) -Force -ErrorAction SilentlyContinue
+  }
+  & git checkout -q -- normal2.txt "docs/guide.txt"
+  Assert-Check "Worktree clean before push-path tests" ([string]::IsNullOrWhiteSpace(((& git status --porcelain | Out-String).Trim())))
+
+  # I. Push path with a local bare remote
+  & git init --bare -q $remote
+  & git remote add origin $remote
+  $headBeforePush = (& git rev-parse HEAD).Trim()
+  $env:CONFIRM_PUSH = "yes"
+  $pushClean = Invoke-PushScript $scriptPath ""
+  Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
+  $remoteHead = Get-RemoteRef $remote "refs/heads/feature/guardrail-test"
+  Assert-Check "Clean branch push of existing commits exit 0" ($pushClean.Code -eq 0) "exit=$($pushClean.Code) out=$($pushClean.Out)"
+  Assert-Check "Clean branch push pushed HEAD to bare remote" ($remoteHead -eq $headBeforePush) "remote=$remoteHead local=$headBeforePush"
+
+  # DryRun leaves remote untouched after a new commit exists
+  Set-Content -LiteralPath "dryrun-ahead.txt" -Value "ahead" -Encoding UTF8
+  & git add -- dryrun-ahead.txt
+  & git commit -q -m "test: ahead commit"
+  $remoteHashBefore = Get-RemoteRef $remote "refs/heads/feature/guardrail-test"
+  $localAhead = (& git rev-parse HEAD).Trim()
+  $dry2 = Invoke-PushScript $scriptPath "-DryRun"
+  $remoteHashAfter = Get-RemoteRef $remote "refs/heads/feature/guardrail-test"
+  Assert-Check "DryRun with pending commits leaves remote untouched" ($dry2.Code -eq 0 -and $remoteHashBefore -eq $remoteHashAfter -and $dry2.Out -match 'Pending commits in push range: [1-9]')
+  Assert-Check "DryRun lists pending ahead commit without pushing" ($remoteHashAfter -ne $localAhead)
+
+  # Push confirmation abort keeps remote unchanged
+  $env:CONFIRM_PUSH = "no"
+  $abortPush = Invoke-PushScript $scriptPath ""
+  Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
+  $remoteHashAbort = Get-RemoteRef $remote "refs/heads/feature/guardrail-test"
+  Assert-Check "CONFIRM_PUSH=no aborts push and leaves remote unchanged" ($abortPush.Code -ne 0 -and $remoteHashAbort -eq $remoteHashBefore -and $abortPush.Out -match 'Not pushed')
+
+  # I3. Sensitive commit in push range blocks push
+  & git switch -q -c feature/leak-test
+  Set-Content -LiteralPath "range_secret.txt" -Value $dbPassLine -Encoding UTF8
+  & git add -- range_secret.txt
+  & git commit -q -m "test: committed sensitive content"
+  $env:CONFIRM_PUSH = "yes"
+  $rangeBlock = Invoke-PushScript $scriptPath ""
+  Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
+  $remoteLeakRef = Get-RemoteRef $remote "refs/heads/feature/leak-test"
+  Assert-Check "Blocks push when a pending commit contains sensitive content" ($rangeBlock.Code -ne 0 -and $rangeBlock.Out -match 'Sensitive content detected in commits to be pushed')
+  Assert-Check "Blocked sensitive branch was not pushed to remote" ([string]::IsNullOrWhiteSpace($remoteLeakRef))
+
+  # I4. Main push guard + CONFIRM_MAIN_PUSH=no abort
+  & git switch -q main
+  Set-Content -LiteralPath "main_only.txt" -Value "main change" -Encoding UTF8
+  & git add -- main_only.txt
+  & git commit -q -m "test: main ahead commit"
+  $env:CONFIRM_MAIN_PUSH = "no"
+  $env:CONFIRM_PUSH = "yes"
+  $mainAbort = Invoke-PushScript $scriptPath "-AllowMain"
+  Remove-Item Env:CONFIRM_MAIN_PUSH -ErrorAction SilentlyContinue
+  Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
+  $remoteMainRef = Get-RemoteRef $remote "refs/heads/main"
+  Assert-Check "AllowMain still requires CONFIRM_MAIN_PUSH / main confirmation" ($mainAbort.Code -ne 0 -and $mainAbort.Out -match 'CONFIRM_MAIN_PUSH=no')
+  Assert-Check "Aborted main push leaves remote main absent" ([string]::IsNullOrWhiteSpace($remoteMainRef))
+
   Write-Host ""
   Write-Host "Summary: PASS=$($script:pass) FAIL=$($script:fail) SKIP=$($script:skip)" -ForegroundColor Cyan
   if ($script:fail -gt 0) { exit 1 } else { exit 0 }
 }
 finally {
   Pop-Location
+  Remove-Item Env:CONFIRM_STAGE -ErrorAction SilentlyContinue
+  Remove-Item Env:COMMIT_MSG -ErrorAction SilentlyContinue
+  Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
+  Remove-Item Env:CONFIRM_MAIN_PUSH -ErrorAction SilentlyContinue
   Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $remote -Recurse -Force -ErrorAction SilentlyContinue
 }

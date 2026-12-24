@@ -2,8 +2,10 @@
 .env
 .env.*
 *.env
+*.env.*
 .envrc
 !.env.example
+!*.env.example
 *.pem
 *.key
 *.p12

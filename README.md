@@ -782,7 +782,7 @@ Cổng:
 1. Chạy `verify-hub.ps1`.
 2. Xác nhận checklist bắt buộc tồn tại (`code-quality`, `ui-design`, `api-design`, `performance`, `financial-audit`, `file-hygiene`, `report-deliverable`, `agent-workflow`).
 3. Kiểm tra tĩnh guardrail: rule contract/change-safety/audit/metrics, template `plan.md`/handoff, gate trong 5 workflow, `push_to_github.ps1` không còn blind staging, `.gitignore` chặn secrets + dữ liệu DOAU.
-4. Validate cấu trúc workflow thật bằng YAML parse (`evals/validate_workflows.py`) + kiểm tra `git check-ignore` thật; chạy regression tests của push script trong repo tạm (`agent-runtime/tools/tests/push-to-github.tests.ps1`).
+4. Validate cấu trúc workflow thật bằng YAML parse (`evals/validate_workflows.py`; yêu cầu Python 3 + PyYAML - cài bằng `python -m pip install pyyaml` nếu thiếu) + kiểm tra `git check-ignore` thật; chạy regression tests của push script trong repo tạm (`agent-runtime/tools/tests/push-to-github.tests.ps1`).
 5. Thoát mã khác 0 khi graph/checklist/cấu trúc workflow/guardrail tĩnh/push tests thất bại.
 
 Cổng eval không thay thế runtime/test/build. Tác vụ code/UI/API/finance cần thêm:
@@ -826,14 +826,16 @@ Host config (`~/.config/opencode/opencode.jsonc`, `agents/`, `commands/`, `AGENT
 
 ### 8.5. Push an toàn (`push_to_github.ps1`)
 
-- Mặc định chỉ làm việc trên branch hiện tại; từ chối commit/push trên `main`/`master` nếu thiếu `-AllowMain` + xác nhận.
-- `-DryRun`: chỉ liệt kê file thay đổi + quét nhạy cảm; **không** stage/commit/push, không đổi index/working tree (`GIT_OPTIONAL_LOCKS=0`).
-- `-Paths <danh sách file>`: chỉ nhận **file lá đang tồn tại** trong repo; từ chối `.`, thư mục, glob/pathspec magic, đường dẫn ngoài repo. Không truyền `-Paths` thì lấy file thay đổi từ `git status -z` (kể cả rename) và vẫn phải xác nhận.
-- Từ chối nếu index đã có staged entry trước đó (tránh commit file staged lạ chưa quét). Sau khi stage, quét lại **toàn bộ staged set** thực tế; nếu có file nhạy cảm thì unstage lại.
-- Quét trước khi stage/commit/push: secret/credential path (`.env`, `.env.*`, `*.env`, `.envrc`, `.pem`, ...), `.xlsx`/`DOAU_*`/vùng dữ liệu tài chính, PII (email/số điện thoại), secret patterns + credential assignment (có/không quote, có tiền tố như `DB_PASSWORD=`/`AWS_SECRET_ACCESS_KEY=`) trên mọi file. UTF-16/UTF-32 được decode; file binary/NUL hoặc >5 MB bị chặn để review. Sau khi stage, quét lại **blob thực tế trong index**; symlink/reparse point và gitlink bị chặn (unstage tự động khi fail). Có phát hiện -> chặn, chỉ override bằng `-AllowSensitive` + xác nhận riêng.
-- `-NoPush`: stage + commit local rồi dừng (dùng để test); `CONFIRM_STAGE=yes`, `COMMIT_MSG`, `CONFIRM_PUSH=yes`, `CONFIRM_MAIN_PUSH=yes`, `CONFIRM_REMOTE=yes`, `CONFIRM_SENSITIVE=yes` dùng cho automation có kiểm soát; không set thì script hỏi trực tiếp.
+- Branch hiện tại: từ chối commit/push trên `main`/`master` nếu thiếu `-AllowMain` + xác nhận (`CONFIRM_MAIN_PUSH=yes` hoặc hỏi trực tiếp; `CONFIRM_MAIN_PUSH=no` hủy rõ ràng).
+- `-DryRun`: liệt kê file thay đổi + quét nhạy cảm + **quét commits pending trong push range**; **không** stage/commit/push, không đổi index/working tree (`GIT_OPTIONAL_LOCKS=0`, test so hash `.git/index`).
+- `-Paths <danh sách file>`: chỉ nhận **file lá đang tồn tại** trong repo; từ chối `.`, thư mục, glob `*`/`?`, pathspec magic, đường dẫn ngoài repo, symlink/reparse point. Không truyền `-Paths` thì lấy file thay đổi từ `git status -z` (kể cả rename) và vẫn phải xác nhận; staging dùng `--literal-pathspecs` nên tên file có `[`/`]` vẫn xử lý đúng.
+- Từ chối nếu index đã có staged entry trước đó (tránh commit file staged lạ chưa quét). Sau khi stage, quét lại **toàn bộ staged blob thực tế trong index**; nếu có file nhạy cảm thì unstage lại.
+- Quét secret trên mọi file: `.env`, `.env.*`, `*.env`, `*.env.*`, `.envrc` (trừ `*.env.example`), `.pem`/`.key`/..., `DOAU_*`/`.xlsx`/vùng dữ liệu tài chính, PII (email/điện thoại), private key/AWS/GitHub/Slack/API key, `Bearer` token, URI credentials (`://user:pass@`), credential assignment (kể cả tiền tố như `DB_PASS=`, `AWS_SECRET_ACCESS_KEY=`, passphrase có space/quote). UTF-16/UTF-32 được decode; file binary/NUL hoặc >5 MB bị chặn để review **trước khi đọc toàn bộ vào bộ nhớ** (dùng kích thước blob/file trước).
+- **Clean tree vẫn push được commit đã có:** trước khi push, script quét **toàn bộ blob thay đổi trong push range** (`refs/remotes/origin/<branch>`, fallback `origin/main`/`origin/master`, nếu không có thì toàn bộ HEAD) — gồm lịch sử commit đã có, không chỉ working tree. Nếu commit pending chứa file nhạy cảm/binary/symlink/gitlink -> **chặn push**. Có `-NoPush` thì chỉ stage/commit/scan local rồi dừng.
+- `-NoPush`: stage + commit local (nếu có file thay đổi) rồi dừng sau khi quét push range; `CONFIRM_STAGE=yes`, `COMMIT_MSG`, `CONFIRM_PUSH=yes|no`, `CONFIRM_MAIN_PUSH=yes|no`, `CONFIRM_REMOTE=yes`, `CONFIRM_SENSITIVE=yes|no` dùng cho automation có kiểm soát; không set thì script hỏi trực tiếp.
+- Origin: HTTP(S) origin khác expected cần `CONFIRM_REMOTE=yes`; origin local/self-hosted không phải HTTP được phép (kèm cảnh báo) — dùng cho test/local bare remote.
 - Tracked gitlink/nested repository entry **chặn** commit/push (không còn tự động flatten); phải flatten/remove thủ công trước. Script không tự rename branch sang `main`.
-- Regression tests: `agent-runtime/tools/tests/push-to-github.tests.ps1` tạo repo tạm và test DryRun/index hash, chặn nhạy cảm, binary/UTF-16, `.env`/credential tiền tố, path `.`/thư mục/glob, pre-staged index, explicit commit, gitlink; symlink test tự skip nếu OS không cho tạo symlink.
+- Regression tests: `agent-runtime/tools/tests/push-to-github.tests.ps1` tạo repo tạm + local bare remote; test DryRun/index hash, phát hiện/chặn secret (gồm binary/NUL, UTF-16, `*.env.*`, DB_PASS, URI creds, Bearer, passphrase quote, file >5 MB), chặn path `.`/thư mục/glob, pre-staged index, explicit commit kể cả tên có `[ ]`, commit range chứa secret bị chặn, clean-branch push commit đã có, DryRun không đổi remote, `CONFIRM_PUSH=no`/`CONFIRM_MAIN_PUSH=no` abort, gitlink block; symlink test tự skip nếu OS không cho tạo symlink.
 
 ---
 

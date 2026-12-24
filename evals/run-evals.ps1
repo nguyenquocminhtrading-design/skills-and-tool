@@ -143,7 +143,7 @@ if ($null -ne $pythonCmd -and (Test-Path -LiteralPath $workflowValidator -PathTy
   Write-Check $wfOk "workflow structural validation (YAML parse + required gates)"
   if (-not $wfOk) { Write-Host $wfOut.Trim() -ForegroundColor Red }
 } else {
-  Write-Check $false "workflow structural validation requires python + PyYAML + evals/validate_workflows.py"
+  Write-Check $false "workflow structural validation requires python + PyYAML + evals/validate_workflows.py (install: python -m pip install pyyaml)"
 }
 
 # 3c. Real gitignore behavior via git check-ignore
