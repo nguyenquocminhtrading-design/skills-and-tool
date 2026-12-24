@@ -107,7 +107,7 @@ if (-not (Test-Path -LiteralPath $configPath)) {
         $shellAsked = @($perms | Where-Object { $_.action -eq "shell" -and $_.effect -eq "ask" -and $_.resource -like ("*DOAU/" + $d + "*") }).Count -gt 0
         if ($shellAsked) { Pass "permission ask shell touching DOAU/$d" } else { Fail "missing permission ask shell touching DOAU/$d" }
       }
-      $requiredAsks = @("git add .", "git add ./", "git add -A", "git add --all", "git add -u", "git add *", "git add -- *", "git add -- .", "git branch -M main")
+      $requiredAsks = @("git add .", "git add ./", "git add -A", "git add --all", "git add -u", "git add *", "git add -- *", "git add -- .", "git branch -M main", "git branch -m main")
       foreach ($cmd in $requiredAsks) {
         $asked = @($perms | Where-Object { $_.action -eq "shell" -and $_.effect -eq "ask" -and $_.resource -eq $cmd }).Count -gt 0
         if ($asked) { Pass "permission ask shell: $cmd" } else { Fail "missing permission ask shell: $cmd" }

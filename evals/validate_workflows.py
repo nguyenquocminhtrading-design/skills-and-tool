@@ -43,6 +43,14 @@ ALL_WORKFLOWS = {
     "research-verify",
 }
 
+EXPECTED_CONTRACT_STEP = {
+    "feature-build": "contract",
+    "bug-fix": "contract",
+    "design-review": "contract",
+    "data-audit": "scope_and_materiality",
+    "research-verify": "clarify",
+}
+
 
 def fail(errors, message):
     errors.append(message)
@@ -72,9 +80,16 @@ def validate_file(path, errors):
             fail(errors, f"{wf_id}: step #{idx} is not a mapping with id")
             return
     by_id = {s["id"]: s for s in steps}
+    ids_order = [s.get("id") for s in steps]
 
-    # Contract step: first step must emit the full contract and require no open questions
+    # Contract step: must be first and emit the full contract + require no open questions
     first = steps[0]
+    expected_first_id = EXPECTED_CONTRACT_STEP.get(wf_id)
+    if expected_first_id and first.get("id") != expected_first_id:
+        fail(
+            errors,
+            f"{wf_id}: first step must be {expected_first_id!r} (got {first.get('id')!r})",
+        )
     outputs = set(first.get("outputs") or [])
     missing_outputs = sorted(REQUIRED_CONTRACT_OUTPUTS - outputs)
     if missing_outputs:
@@ -109,12 +124,21 @@ def validate_file(path, errors):
         if isinstance(ref, str) and not os.path.exists(os.path.join(ROOT, ref)):
             fail(errors, f"{wf_id}: {field} file does not exist: {ref}")
 
-    # Independent review gate is mandatory for all workflows
-    has_independent_review = any(
-        "independent_review_approved" in str(s.get("gate", "")) for s in steps
-    )
-    if not has_independent_review:
+    # Independent review gate is mandatory for all workflows: hub-reviewer agent, ordered before sign-off/handoff
+    review_steps = [
+        (i, s)
+        for i, s in enumerate(steps)
+        if "independent_review_approved" in str(s.get("gate", ""))
+    ]
+    if not review_steps:
         fail(errors, f"{wf_id}: missing step with gate independent_review_approved")
+    else:
+        review_idx, review_step = review_steps[0]
+        if "hub-reviewer" not in str(review_step.get("agent", "")):
+            fail(
+                errors,
+                f"{wf_id}: independent review step must use agent hub-reviewer (got {review_step.get('agent')!r})",
+            )
 
     # Human sign-off step: high-risk conditional for code/research, mandatory for finance
     signoff = by_id.get("human_signoff")
@@ -141,6 +165,23 @@ def validate_file(path, errors):
                     errors,
                     f"{wf_id}: human_signoff must be conditional with when: high_risk",
                 )
+
+    # Ordering: review before human_signoff before final handoff
+    if "human_signoff" in ids_order and "handoff" in ids_order:
+        if ids_order[-1] != "handoff":
+            fail(
+                errors,
+                f"{wf_id}: handoff must be the last step (got {ids_order[-1]!r})",
+            )
+        signoff_idx = ids_order.index("human_signoff")
+        handoff_idx = ids_order.index("handoff")
+        if review_steps and not (review_steps[0][0] < signoff_idx < handoff_idx):
+            fail(
+                errors,
+                f"{wf_id}: step order must be independent review < human_signoff < handoff",
+            )
+    else:
+        fail(errors, f"{wf_id}: missing human_signoff or handoff step in ordering")
 
     # Code workflows require task branch step and verification gate
     if wf_id in CODE_WORKFLOWS:
