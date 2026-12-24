@@ -74,13 +74,16 @@ Nếu sau này có checkout nội dung, phải cập nhật manifest và chạy 
 ```text
 <hub-root>/
 |-- AGENTS.md                         # Chính sách workspace, thứ tự ưu tiên, giao thức thực thi
-|-- hub-manifest.json                 # Manifest 16 tầng có thể thực thi
+|-- .gitignore                        # Chặn commit secrets + dữ liệu tài chính/DOAU
+|-- hub-manifest.json                 # Manifest 18 tầng có thể thực thi
 |-- skills-index-summary.json         # Index kỹ năng nhanh
 |-- verify-hub.ps1                    # Trình xác thực graph/schema/reference
 |-- sync-hub.ps1                      # Đồng bộ repository lồng nhau
 |-- install-essential-tools.ps1       # Cài tool developer tùy chọn
-|-- push_to_github.bat                # Trình hỗ trợ publish repository
+|-- push_to_github.ps1                # Push an toàn: stage tường minh, chặn main, quét nhạy cảm, DryRun
+|-- push_to_github.bat                # Wrapper gọi push_to_github.ps1
 |-- README.md                         # Tài liệu vận hành
+|-- AI_CODE_RISK_GUARDRAIL_PLAN.md    # Plan siết guardrail 7 nguyên tắc giảm rủi ro AI code
 |
 |-- guardrails/
 |   |-- AGENTS.md                     # Điểm vào guardrail
@@ -777,15 +780,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\evals\run-evals.ps1
 Cổng:
 
 1. Chạy `verify-hub.ps1`.
-2. Xác nhận checklist bắt buộc tồn tại.
-3. Thoát mã khác 0 khi graph/checklist thất bại.
+2. Xác nhận checklist bắt buộc tồn tại (`code-quality`, `ui-design`, `api-design`, `performance`, `financial-audit`, `file-hygiene`, `report-deliverable`, `agent-workflow`).
+3. Kiểm tra tĩnh guardrail: rule contract/change-safety/audit/metrics, template `plan.md`/handoff, gate trong 5 workflow, `push_to_github.ps1` không còn `git add -A`/`git add .`, `.gitignore` chặn secrets + dữ liệu DOAU.
+4. Thoát mã khác 0 khi graph/checklist/guardrail tĩnh thất bại.
 
 Cổng eval không thay thế runtime/test/build. Tác vụ code/UI/API/finance cần thêm:
 
 - Command test liên quan.
-- Command build/runtime.
+- Command build/runtime + lint/typecheck nếu có.
 - Check behavior chính xác.
-- Output bằng chứng.
+- Output bằng chứng + `file:line`.
 
 ### 8.3. Resolver dự án
 
@@ -802,6 +806,22 @@ Resolver:
 - Thất bại nếu dự án không xác định.
 - Thất bại nếu file ánh xạ bị thiếu.
 - Không đoán dự án.
+
+### 8.4. Guardrail giảm rủi ro AI code (7 nguyên tắc)
+
+Always-on rules được nạp qua `agent-runtime/rules/*.md`:
+
+| Nguyên tắc | Rule / kiểm soát | Enforcement |
+|---|---|---|
+| 1. Hợp đồng rõ ràng + hỏi khi mơ hồ | [01-task-contract.md](./agent-runtime/rules/01-task-contract.md), [plan.md](./agent-runtime/templates/plan.md) | Gate `contract_confirmed` trong workflow; `hub-plan`/`hub-build` dừng và hỏi nếu thiếu/mơ hồ |
+| 2. Guardrail trước khi chạy | [00-guardrails.md](./agent-runtime/rules/00-guardrails.md), [02-change-safety.md](./agent-runtime/rules/02-change-safety.md) | Host permission deny edit 5 vùng DOAU protected; ask `git add .`/`git add -A`; agent read-only cho review/research/audit |
+| 3. Thay đổi nhỏ, đảo ngược được | `02-change-safety.md`, plan/handoff rollback | Branch `feature/...`/`fix/...`, commit nhỏ, không blind staging; [push_to_github.ps1](./push_to_github.ps1) chặn push `main` mặc định, `-DryRun` không đổi index |
+| 4. Verify bằng thực thi | [13-testing.md](./agent-runtime/rules/13-testing.md), [code-quality.md](./evals/checklists/code-quality.md) | Bắt buộc command + output + `file:line` cho test/lint/typecheck/build/app; `run-evals.ps1` chỉ là cổng tĩnh hub |
+| 5. Audit lần 2 độc lập | [14-independent-audit.md](./agent-runtime/rules/14-independent-audit.md), [audit-report.md](./evals/templates/audit-report.md) | Fresh context, chỉ nhận diff/base/spec/acceptance/test results; high-risk cần human sign-off + model khác khi có |
+| 6. Đo lường & học từ lỗi | [15-learning-metrics.md](./agent-runtime/rules/15-learning-metrics.md), [benchmark-log.md](./evals/benchmarks/benchmark-log.md) | Bug lọt ra -> regression test + 1 dòng rule/checklist; metrics escaped bugs/rework/audit misses; seeded-bug recall |
+| 7. Checklist tổng | [agent-workflow.md](./evals/checklists/agent-workflow.md) | Chạy trước khi đánh dấu done; mỗi PASS cần evidence |
+
+Host config (`~/.config/opencode/opencode.jsonc`, `agents/`, `commands/`, `AGENTS.md`) được backup trước khi sửa; `hub-doctor.ps1` kiểm tra permission + agent/command đã đồng bộ.
 
 ---
 
@@ -820,6 +840,11 @@ Resolver:
 11. Xác thực behavior chính xác, không chỉ build/type-check.
 12. Chạy cổng eval trước khi đánh dấu hoàn thành.
 13. Report bằng chứng, command test và rủi ro còn tồn tại.
+14. Viết contract (goal, acceptance criteria, file được/cấm sửa, lệnh được chạy, data classification) trước khi sửa; thiếu/mơ hồ thì hỏi lại, không đoán.
+15. Làm trên branch riêng, commit nhỏ, không blind `git add .`/`git add -A`; không push thẳng `main` khi chưa duyệt.
+16. Audit lần 2 ở context mới, chỉ nhận diff/base/spec/acceptance/kết quả test; high-risk (tiền, migration, auth) cần human sign-off + model khác khi có.
+17. Bug lọt ra ngoài: thêm regression test + 1 dòng rule/checklist + ghi metrics.
+18. Không dán dữ liệu tài chính thô/PII/secrets vào chat, memory, log hay commit; vùng DOAU protected chỉ ghi qua pipeline có gate.
 
 ---
 
@@ -829,7 +854,9 @@ Resolver:
 - `MCP/MCP` không khả dụng.
 - Matching của router hiện tại dựa trên từ khóa; tác tử vẫn cần chính sách mơ hồ.
 - Ánh xạ dự án chỉ có 2 ánh xạ dự án.
-- Cổng eval hiện tại xác thực tồn tại graph/checklist, chưa thay thế trình chạy test của từng dự án.
+- Cổng eval hiện tại xác thực tồn tại graph/checklist + kiểm tra tĩnh guardrail, chưa thay thế trình chạy test của từng dự án.
+- Host permission chỉ enforce được trong phạm vi OpenCode hỗ trợ pattern; rule always-on `02-change-safety.md` vẫn áp dụng cho mọi hành vi ghi DOAU.
+- Chưa có model khác được cấu hình sẵn cho audit lần 2; high-risk vẫn bắt buộc human sign-off, model khác dùng khi host có.
 - `mcp-registry/registry.json` là index nhanh, không phải catalog MCP đầy đủ.
 - Tự động tải host không được assume; tác tử phải xác thực manifest.
 

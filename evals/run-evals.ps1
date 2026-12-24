@@ -1,6 +1,22 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $verifyScript = Join-Path $root "verify-hub.ps1"
+$script:failed = 0
+
+function Write-Check([bool]$Ok, [string]$Message) {
+  if ($Ok) {
+    Write-Host "[PASS] $Message" -ForegroundColor Green
+  } else {
+    Write-Host "[FAIL] $Message" -ForegroundColor Red
+    $script:failed++
+  }
+}
+
+function Get-HubText([string]$RelativePath) {
+  $full = Join-Path $root $RelativePath
+  if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return $null }
+  return Get-Content -LiteralPath $full -Raw -Encoding UTF8
+}
 
 if (-not (Test-Path -LiteralPath $verifyScript)) {
   Write-Error "Missing hub validator: $verifyScript"
@@ -13,22 +29,104 @@ if ($LASTEXITCODE -ne 0) {
   exit $LASTEXITCODE
 }
 
+# 1. Required human-readable checklists
 $requiredChecklists = @(
   "code-quality.md",
   "ui-design.md",
   "api-design.md",
   "performance.md",
-  "financial-audit.md"
+  "financial-audit.md",
+  "file-hygiene.md",
+  "report-deliverable.md",
+  "agent-workflow.md"
 )
-
 $checklistRoot = Join-Path $root "evals\checklists"
 foreach ($checklist in $requiredChecklists) {
   $path = Join-Path $checklistRoot $checklist
-  if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-    Write-Error "Missing eval checklist: $checklist"
-    exit 1
-  }
+  Write-Check (Test-Path -LiteralPath $path -PathType Leaf) "eval checklist exists: $checklist"
 }
 
-Write-Host "[PASS] Automated eval gate complete" -ForegroundColor Green
-exit 0
+# 2. Required guardrail files (rules, templates, workflows, script, gitignore)
+$requiredFiles = @(
+  "agent-runtime/rules/00-guardrails.md",
+  "agent-runtime/rules/01-task-contract.md",
+  "agent-runtime/rules/02-change-safety.md",
+  "agent-runtime/rules/13-testing.md",
+  "agent-runtime/rules/14-independent-audit.md",
+  "agent-runtime/rules/15-learning-metrics.md",
+  "agent-runtime/templates/plan.md",
+  "agent-runtime/templates/handoff.md",
+  "evals/templates/handoff.md",
+  "evals/templates/audit-report.md",
+  "agent-runtime/workflows/feature-build.yaml",
+  "agent-runtime/workflows/bug-fix.yaml",
+  "agent-runtime/workflows/design-review.yaml",
+  "agent-runtime/workflows/data-audit.yaml",
+  "evals/benchmarks/benchmark-log.md",
+  ".gitignore",
+  "push_to_github.ps1"
+)
+foreach ($rel in $requiredFiles) {
+  Write-Check (Test-Path -LiteralPath (Join-Path $root $rel) -PathType Leaf) "guardrail file exists: $rel"
+}
+
+# 3. Static content checks: contract / evidence / audit / metrics gates must be present
+$containsChecks = @(
+  @{ Path = "agent-runtime/rules/01-task-contract.md"; Text = "Ask instead of guessing"; Label = "rule 01 has ask-instead-of-guessing section" },
+  @{ Path = "agent-runtime/rules/01-task-contract.md"; Text = "Files allowed to edit"; Label = "rule 01 covers files allowed/forbidden" },
+  @{ Path = "agent-runtime/rules/02-change-safety.md"; Text = "feature/<slug>"; Label = "rule 02 requires task branch" },
+  @{ Path = "agent-runtime/rules/02-change-safety.md"; Text = "never edit directly"; Label = "rule 02 protects DOAU data dirs" },
+  @{ Path = "agent-runtime/rules/13-testing.md"; Text = "lint/typecheck/build"; Label = "rule 13 requires lint/typecheck/build evidence" },
+  @{ Path = "agent-runtime/rules/14-independent-audit.md"; Text = "fresh context"; Label = "rule 14 requires fresh-context audit" },
+  @{ Path = "agent-runtime/rules/14-independent-audit.md"; Text = "human sign-off"; Label = "rule 14 requires human sign-off for high-risk" },
+  @{ Path = "agent-runtime/rules/15-learning-metrics.md"; Text = "regression test"; Label = "rule 15 requires regression test for escaped bugs" },
+  @{ Path = "agent-runtime/templates/plan.md"; Text = "Files allowed to edit"; Label = "plan template has files allowed field" },
+  @{ Path = "agent-runtime/templates/plan.md"; Text = "Files forbidden to edit"; Label = "plan template has files forbidden field" },
+  @{ Path = "agent-runtime/templates/plan.md"; Text = "Ambiguities found"; Label = "plan template records ambiguities/questions" },
+  @{ Path = "agent-runtime/templates/plan.md"; Text = "Commands allowed to run"; Label = "plan template has commands allowed field" },
+  @{ Path = "agent-runtime/templates/plan.md"; Text = "Independent review plan"; Label = "plan template has independent review plan" },
+  @{ Path = "agent-runtime/templates/plan.md"; Text = "Rollback"; Label = "plan template has rollback section" },
+  @{ Path = "agent-runtime/templates/handoff.md"; Text = "Independent review"; Label = "handoff template has independent review section" },
+  @{ Path = "agent-runtime/templates/handoff.md"; Text = "Rollback"; Label = "handoff template has rollback" },
+  @{ Path = "evals/templates/handoff.md"; Text = "file:line"; Label = "evals handoff template requires file:line evidence" },
+  @{ Path = "evals/templates/audit-report.md"; Text = "Audit independence"; Label = "audit report has independence section" },
+  @{ Path = "evals/checklists/agent-workflow.md"; Text = "Independent second audit"; Label = "agent-workflow checklist covers independent audit" },
+  @{ Path = "evals/checklists/agent-workflow.md"; Text = "Metrics"; Label = "agent-workflow checklist records metrics" },
+  @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "contract_confirmed"; Label = "feature-build has contract gate" },
+  @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "prepare_branch"; Label = "feature-build has branch step" },
+  @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "independent_review_approved"; Label = "feature-build has independent review gate" },
+  @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "human_signoff"; Label = "feature-build has human signoff step" },
+  @{ Path = "agent-runtime/workflows/feature-build.yaml"; Text = "lint_typecheck_build"; Label = "feature-build requires lint/typecheck/build gate" },
+  @{ Path = "agent-runtime/workflows/bug-fix.yaml"; Text = "failing_test_reproduces_bug"; Label = "bug-fix reproduces with failing test first" },
+  @{ Path = "agent-runtime/workflows/bug-fix.yaml"; Text = "independent_review_approved"; Label = "bug-fix has independent review gate" },
+  @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "protected_dirs_read_only"; Label = "data-audit keeps protected dirs read-only" },
+  @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "human_signoff_recorded"; Label = "data-audit requires human signoff" },
+  @{ Path = "agent-runtime/workflows/design-review.yaml"; Text = "contract_confirmed"; Label = "design-review has contract gate" },
+  @{ Path = "agent-runtime/workflows/research-verify.yaml"; Text = "claims_scope_clarified"; Label = "research-verify clarifies scope" }
+)
+foreach ($c in $containsChecks) {
+  $text = Get-HubText $c.Path
+  $ok = ($null -ne $text) -and $text.Contains($c.Text)
+  Write-Check $ok $c.Label
+}
+
+# 4. Push script and gitignore safety invariants
+$pushText = Get-HubText "push_to_github.ps1"
+if ($null -ne $pushText) {
+  Write-Check (-not [regex]::IsMatch($pushText, 'git\s+add\s+(-A|--all|\.(\s|$))')) "push script has no blind git add -A / git add ."
+  Write-Check (-not [regex]::IsMatch($pushText, 'git\s+branch\s+-M\s+main')) "push script never renames branch to main"
+  Write-Check ($pushText.Contains('DryRun') -and $pushText.Contains('AllowMain') -and $pushText.Contains('AllowSensitive')) "push script supports DryRun / AllowMain / AllowSensitive"
+  Write-Check ($pushText.Contains('CONFIRM_PUSH') -and $pushText.Contains('CONFIRM_STAGE')) "push script requires push/stage confirmation"
+}
+$ignoreText = Get-HubText ".gitignore"
+if ($null -ne $ignoreText) {
+  Write-Check ($ignoreText.Contains('.env') -and $ignoreText.Contains('DOAU_*') -and $ignoreText.Contains('01_raw_drop/')) "gitignore blocks secrets and DOAU financial data"
+}
+
+Write-Host ""
+if ($script:failed -eq 0) {
+  Write-Host "[PASS] Automated eval gate complete (static checks only; project tests must still run separately)" -ForegroundColor Green
+  exit 0
+}
+Write-Host "[FAIL] Eval gate found $($script:failed) problem(s)." -ForegroundColor Red
+exit 1

@@ -154,13 +154,25 @@ if ($router) {
 $coreFiles = @(
   "AGENTS.md",
   "README.md",
+  ".gitignore",
   "sync-hub.ps1",
   "verify-hub.ps1",
+  "push_to_github.ps1",
   "mcp-registry/README.md",
   "mcp-registry/hub-router.json",
   "mcp-registry/registry.json",
   "agent-memory/projects/ai-cv-generator/context.md",
   "agent-memory/projects/vjc-corporate-fin/context.md",
+  "agent-runtime/rules/01-task-contract.md",
+  "agent-runtime/rules/02-change-safety.md",
+  "agent-runtime/rules/14-independent-audit.md",
+  "agent-runtime/rules/15-learning-metrics.md",
+  "agent-runtime/templates/plan.md",
+  "agent-runtime/templates/handoff.md",
+  "evals/templates/handoff.md",
+  "evals/templates/audit-report.md",
+  "evals/checklists/agent-workflow.md",
+  "evals/benchmarks/benchmark-log.md",
   "web-design-hub/chart-design-standard/SKILL.md"
 )
 

@@ -28,10 +28,14 @@ if (Test-Path -LiteralPath $verify) {
 $required = @(
   "agent-runtime/README.md",
   "agent-runtime/rules/00-guardrails.md",
+  "agent-runtime/rules/01-task-contract.md",
+  "agent-runtime/rules/02-change-safety.md",
   "agent-runtime/rules/10-code-style.md",
   "agent-runtime/rules/11-file-creation.md",
   "agent-runtime/rules/12-artifacts.md",
   "agent-runtime/rules/13-testing.md",
+  "agent-runtime/rules/14-independent-audit.md",
+  "agent-runtime/rules/15-learning-metrics.md",
   "agent-runtime/rules/20-stack-nextjs.md",
   "agent-runtime/rules/21-data-python.md",
   "agent-runtime/rules/30-personalization.md",
@@ -55,6 +59,7 @@ $required = @(
   "agent-runtime/templates/report.md",
   "agent-runtime/templates/editorconfig.template",
   "agent-runtime/templates/gitattributes.template",
+  "evals/checklists/agent-workflow.md",
   "evals/templates/handoff.md"
 )
 foreach ($rel in $required) {
@@ -88,7 +93,24 @@ if (-not (Test-Path -LiteralPath $configPath)) {
     } else { Fail "mcp.servers missing (must be V2 shape)" }
 
     if ($cfg.formatter) { Pass "formatter enabled" } else { Warn "formatter not enabled" }
-    if ($cfg.permissions) { Pass "permissions configured ($(@($cfg.permissions).Count) rules)" } else { Warn "no permissions configured" }
+    if ($cfg.permissions) {
+      Pass "permissions configured ($(@($cfg.permissions).Count) rules)"
+      $perms = @($cfg.permissions)
+      $hasEditAllow = @($perms | Where-Object { $_.action -eq "edit" -and $_.resource -eq "*" -and $_.effect -eq "allow" }).Count -gt 0
+      if (-not $hasEditAllow) { Pass "no wildcard edit allow rule in host config" } else { Write-Host "[INFO] wildcard edit allow present; specific deny rules below must override it" -ForegroundColor Cyan }
+      $doauDirs = @("01_raw_drop", "02_inputs", "03_audit_check", "04_reports", "99_archive")
+      foreach ($d in $doauDirs) {
+        $denied = @($perms | Where-Object { $_.action -eq "edit" -and $_.effect -eq "deny" -and $_.resource -match ("DOAU/" + [regex]::Escape($d)) }).Count -gt 0
+        if ($denied) { Pass "permission deny edit: DOAU/$d" } else { Fail "missing permission deny edit for DOAU/$d" }
+      }
+      $requiredAsks = @("git add .", "git add -A", "git add --all", "git branch -M main")
+      foreach ($cmd in $requiredAsks) {
+        $asked = @($perms | Where-Object { $_.action -eq "shell" -and $_.effect -eq "ask" -and $_.resource -eq $cmd }).Count -gt 0
+        if ($asked) { Pass "permission ask shell: $cmd" } else { Fail "missing permission ask shell: $cmd" }
+      }
+      $pushDenied = @($perms | Where-Object { $_.action -eq "shell" -and $_.effect -eq "deny" -and $_.resource -eq "git push *" }).Count -gt 0
+      if ($pushDenied) { Pass "permission deny shell: git push *" } else { Fail "missing permission deny shell: git push *" }
+    } else { Warn "no permissions configured" }
   } catch {
     Fail "cannot parse ${configPath}: $($_.Exception.Message)"
   }
@@ -96,9 +118,30 @@ if (-not (Test-Path -LiteralPath $configPath)) {
 
 if (Test-Path -LiteralPath $globalAgents) { Pass "global AGENTS.md pointer exists" } else { Fail "missing global AGENTS.md pointer" }
 
-# 4. Agents and commands
 $agentDir = Join-Path $openCodeDir "agents"
 $commandDir = Join-Path $openCodeDir "commands"
+$hostTextChecks = @(
+  @{ Path = (Join-Path $openCodeDir "AGENTS.md"); Text = "ask the user and wait"; Label = "global AGENTS.md requires clarification before edits" },
+  @{ Path = (Join-Path $openCodeDir "AGENTS.md"); Text = "14-independent-audit.md"; Label = "global AGENTS.md references independent audit rule" },
+  @{ Path = (Join-Path $agentDir "hub-reviewer.md"); Text = "fresh context"; Label = "hub-reviewer runs in fresh context" },
+  @{ Path = (Join-Path $agentDir "hub-reviewer.md"); Text = "human sign-off"; Label = "hub-reviewer enforces human sign-off for high-risk" },
+  @{ Path = (Join-Path $agentDir "hub-orchestrator.md"); Text = "ask the user"; Label = "hub-orchestrator clarifies ambiguities" },
+  @{ Path = (Join-Path $agentDir "hub-implementer.md"); Text = "task branch"; Label = "hub-implementer works on task branch" },
+  @{ Path = (Join-Path $agentDir "hub-data-auditor.md"); Text = "human sign-off"; Label = "hub-data-auditor requires human sign-off" },
+  @{ Path = (Join-Path $agentDir "hub-frontend.md"); Text = "clarify"; Label = "hub-frontend clarifies ambiguous briefs" },
+  @{ Path = (Join-Path $commandDir "hub-plan.md"); Text = "STOP"; Label = "hub-plan stops on missing contract info" },
+  @{ Path = (Join-Path $commandDir "hub-build.md"); Text = "fresh context"; Label = "hub-build requires fresh-context review" },
+  @{ Path = (Join-Path $commandDir "hub-review.md"); Text = "fresh"; Label = "hub-review requests fresh-context audit" },
+  @{ Path = (Join-Path $commandDir "hub-audit.md"); Text = "human sign-off"; Label = "hub-audit requires human sign-off" },
+  @{ Path = (Join-Path $commandDir "hub-handoff.md"); Text = "file:line"; Label = "hub-handoff requires file:line evidence" },
+  @{ Path = (Join-Path $commandDir "hub-route.md"); Text = "ask the user"; Label = "hub-route asks when contract is ambiguous" }
+)
+foreach ($c in $hostTextChecks) {
+  if (-not (Test-Path -LiteralPath $c.Path)) { Fail "missing host file: $($c.Path)"; continue }
+  if (Select-String -LiteralPath $c.Path -Pattern $c.Text -SimpleMatch -Quiet -Encoding UTF8) { Pass $c.Label } else { Fail "host check: $($c.Label) [$($c.Path)]" }
+}
+
+# 4. Agents and commands
 $agents = @("hub-orchestrator.md", "hub-reviewer.md", "hub-data-auditor.md", "hub-researcher.md", "hub-frontend.md", "hub-implementer.md")
 $commands = @("hub-route.md", "hub-plan.md", "hub-build.md", "hub-review.md", "hub-audit.md", "hub-handoff.md", "hub-me.md", "hub-remember.md")
 foreach ($a in $agents) {
@@ -120,6 +163,21 @@ foreach ($f in $staleFiles) {
     if ($hits) { Fail "stale path in $($f): $($hits[0].Line.Trim())" } else { Pass "no stale path in $f" }
   }
 }
+
+# 5b. Push script / gitignore guardrail invariants
+$pushScript = Join-Path $hub "push_to_github.ps1"
+if (Test-Path -LiteralPath $pushScript) {
+  $pushText = Get-Content -LiteralPath $pushScript -Raw -Encoding UTF8
+  if ([regex]::IsMatch($pushText, 'git\s+add\s+(-A|--all|\.(\s|$))')) { Fail "push script still has blind staging (git add -A / git add .)" } else { Pass "push script has no blind git add -A / git add ." }
+  if ([regex]::IsMatch($pushText, 'git\s+branch\s+-M\s+main')) { Fail "push script still renames branch to main" } else { Pass "push script never renames branch to main" }
+  if ($pushText.Contains("AllowMain") -and $pushText.Contains("DryRun") -and $pushText.Contains("AllowSensitive")) { Pass "push script supports DryRun/AllowMain/AllowSensitive" } else { Fail "push script missing safety switches" }
+  if ($pushText.Contains("CONFIRM_PUSH") -and $pushText.Contains("CONFIRM_STAGE")) { Pass "push script requires explicit confirmations" } else { Fail "push script missing confirmations" }
+} else { Fail "missing push_to_github.ps1" }
+$gitignorePath = Join-Path $hub ".gitignore"
+if (Test-Path -LiteralPath $gitignorePath) {
+  $giText = Get-Content -LiteralPath $gitignorePath -Raw -Encoding UTF8
+  if ($giText.Contains(".env") -and $giText.Contains("DOAU_*") -and $giText.Contains("01_raw_drop/")) { Pass "root .gitignore covers secrets and DOAU data" } else { Fail "root .gitignore missing secret/DOAU patterns" }
+} else { Fail "missing root .gitignore" }
 
 # 6. Router fixtures
 $router = Join-Path $hub "agent-runtime\orchestrator\router.ps1"
