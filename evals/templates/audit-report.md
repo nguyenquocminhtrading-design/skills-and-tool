@@ -41,7 +41,16 @@
 ## 6. Conclusion
 State whether the data is fairly stated within materiality; list unresolved limitations.
 
-## 7. Sign-off
+## 7. Audit independence
+- Fresh context: new chat / fresh read-only subagent (no prior access to implementation reasoning)
+- Inputs provided to reviewer ONLY: diff/base commit, contract/spec, acceptance criteria, source manifest, raw command/test results
+- First-pass audit conclusions withheld from reviewer: yes / no
+- Reviewer / model: `<name> - <model>` (different from preparer: yes / no)
+- Same-model limitation noted: yes / no
+- Reviewer verdict: APPROVED / NEEDS_REVISION
+- Findings (file/sheet/cell reference + reproduction + severity): ...
+
+## 8. Sign-off
 - Prepared by / date:
 - Reviewed by / date:
-- Approval:
+- Human sign-off (high-risk: financial logic, migration, auth): name / date / explicit "approved"

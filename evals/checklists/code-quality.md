@@ -33,8 +33,21 @@
 ## Testing
 - [ ] Happy path tested?
 - [ ] At least one error/failure case tested?
-- [ ] Edge cases tested (empty arrays, null values)?
+- [ ] Edge cases tested (empty arrays, null values, boundary, duplicate, wrong type)?
+- [ ] Regression test added for any fixed bug (fails without the fix)?
 - [ ] Tests are readable and self-documenting?
+
+## Verification Evidence
+- [ ] Exact test command + actual output recorded (not only "tests pass")?
+- [ ] Lint / typecheck / build / app-run commands recorded with result (or reason not run)?
+- [ ] Evidence cites output excerpt and `file:line` / artifact path?
+- [ ] Hub static gate (`evals/run-evals.ps1`) run; noted that it does not replace project tests?
+
+## Independent Review
+- [ ] Second audit run in fresh context/subagent, given diff/base/spec/acceptance/test results only (no prior audit conclusions)?
+- [ ] Reviewer read-only; findings ordered by severity with `file:line` + reproduction and ends with verdict?
+- [ ] High-risk change has human sign-off + different model when available?
+- [ ] Same-model limitation noted when no different model was available?
 
 ## Documentation
 - [ ] Non-obvious logic has inline comments?
