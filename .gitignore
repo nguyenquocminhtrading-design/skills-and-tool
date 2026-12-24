@@ -1,0 +1,32 @@
+# Secrets / credentials (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+
+# Financial / DOAU data (never commit source or derived data to the hub)
+01_raw_drop/
+02_inputs/
+03_audit_check/
+04_reports/
+99_archive/
+extracted_data.json
+DOAU_*
+*.xlsm
+
+# Runtime / scratch
+tmp/
+logs/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+agent-runtime/ledger/*.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
