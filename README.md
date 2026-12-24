@@ -37,7 +37,7 @@ Quy tắc:
 
 ---
 
-## 2. Trạng thái của 16 tầng
+## 2. Trạng thái của 18 tầng
 
 | ID | Tầng | Trạng thái | Điểm vào / đường dẫn thực tế | Chức năng |
 |---:|---|---|---|---|
@@ -57,6 +57,8 @@ Quy tắc:
 | 14 | tool-catalog | đang hoạt động | [100_github_repos_chi_tiet_chuc_nang.md](./100_github_repos_chi_tiet_chuc_nang.md) | Catalog 100 tool/repo và tình huống sử dụng |
 | 15 | evals | đang hoạt động | [evals/README.md](./evals/README.md) | Checklist và cổng tự động |
 | 16 | agent-memory | đang hoạt động | [agent-memory/SKILL.md](./agent-memory/SKILL.md) | Sở thích người dùng, ngữ cảnh dự án, quyết định, lỗi |
+| 17 | agent-runtime | đang hoạt động | [agent-runtime/README.md](./agent-runtime/README.md) | Rules/skills runtime, workflows, router, templates |
+| 18 | reporting-hub | đang hoạt động | [reporting-hub/SKILL.md](./reporting-hub/SKILL.md) | Quy trình báo cáo tháng: render HTML, chart Plotly, PPTX native + embed font, visual gate |
 
 Hai tầng không khả dụng không phải là "placeholder rỗng" được coi như đã có:
 
@@ -176,7 +178,17 @@ Nếu sau này có checkout nội dung, phải cập nhật manifest và chạy 
 |   `-- projects/
 |       |-- _TEMPLATE/
 |       |-- ai-cv-generator/
-|       `-- vjc-corporate-fin/
+|       |-- vjc-corporate-fin/
+|       `-- doau/
+|
+|-- reporting-hub/                       # Tầng 18: kỹ năng báo cáo tháng (HTML/PPTX/visual gate)
+|   |-- SKILL.md
+|   |-- html-render-pipeline/
+|   |-- plotly-chart-export/
+|   |-- pptx-native-export/
+|   |-- pptx-render-verify/
+|   |-- visual-quality-gate/
+|   `-- monthly-report-pipeline/
 |
 |-- 10_essential_dev_repos.md
 |-- 100_github_repos_chi_tiet_chuc_nang.md

@@ -109,6 +109,12 @@
           "env": ["NOTION_TOKEN"],
           "use_when": "Notion pages, databases, blocks"
         },
+        "canva": {
+          "remote": true,
+          "url": "https://mcp.canva.com/mcp",
+          "auth": "oauth",
+          "use_when": "Search, create, edit, comment on and export Canva designs; manage folders and assets"
+        },
         "slack": {
           "package": "@modelcontextprotocol/server-slack",
           "install": "npx -y @modelcontextprotocol/server-slack",

@@ -2,6 +2,41 @@
   "version": "2.0",
   "description": "Executable quick index for checked-out hub skills.",
   "skills_catalog": {
+    "reporting-hub": {
+      "name": "Reporting Hub",
+      "path": "reporting-hub/SKILL.md",
+      "use_for": "Umbrella for monthly executive reporting: HTML render, Plotly charts, native editable PPTX, fonts, visual gate, pipeline"
+    },
+    "report-html-render": {
+      "name": "HTML Render Pipeline",
+      "path": "reporting-hub/html-render-pipeline/SKILL.md",
+      "use_for": "Render HTML reports/slides to per-slide PNGs and optional PDF with Playwright plus overflow/overlap checks"
+    },
+    "report-plotly-chart": {
+      "name": "Plotly Chart Export",
+      "path": "reporting-hub/plotly-chart-export/SKILL.md",
+      "use_for": "Export inline SVG chart assets and high-DPI Plotly PNGs from data-chart-spec for PPTX"
+    },
+    "report-pptx-native": {
+      "name": "PPTX Native Export",
+      "path": "reporting-hub/pptx-native-export/SKILL.md",
+      "use_for": "Build native editable PPTX from DOM geometry with run-level fonts, exact line spacing, native tables and embedded fonts"
+    },
+    "report-pptx-verify": {
+      "name": "PPTX Render Verify",
+      "path": "reporting-hub/pptx-render-verify/SKILL.md",
+      "use_for": "Verify PPTX rendering via headless LibreOffice, PyMuPDF page images and embedded font checks"
+    },
+    "report-visual-gate": {
+      "name": "Visual Quality Gate",
+      "path": "reporting-hub/visual-quality-gate/SKILL.md",
+      "use_for": "Grade slides with layout metrics and enforce PASS/WARN/FAIL thresholds as locked defaults"
+    },
+    "report-monthly-pipeline": {
+      "name": "Monthly Report Pipeline",
+      "path": "reporting-hub/monthly-report-pipeline/SKILL.md",
+      "use_for": "Run the monthly report pipeline end-to-end with fail-fast conditions, 13-slide Exco deck and AI summary boundaries"
+    },
     "react-best-practices": {
       "name": "React Best Practices",
       "path": "agent-skills/agent-skills/skills/react-best-practices/SKILL.md",

@@ -53,5 +53,61 @@ app/
 - **Example**: `className="text-sm md:text-base lg:text-lg"`
 - **Source**: CSS best practices
 
+## PATTERN-004: Embed fonts into PPTX via OOXML post-processing
+- **Context**: `python-pptx` has no font-embedding API; decks using a non-default font (e.g., Aptos) fall back on machines without it.
+- **Pattern**: After saving the PPTX, rewrite the ZIP: add `ppt/fonts/fontN.fntdata`, add `relationships/font` entries in `ppt/_rels/presentation.xml.rels`, set `embedTrueTypeFonts="true"` and `<p:embeddedFontLst>` in `ppt/presentation.xml`, add `<Default Extension="fntdata" ContentType="application/x-fontdata"/>` in `[Content_Types].xml`. On Windows call `os.close(fd)` right after `mkstemp`, then `os.replace`.
+- **Example**:
+```python
+rel.set("Type", f"{ns_r}/font"); rel.set("Target", f"fonts/font{idx}.fntdata")
+ef = etree.SubElement(lst, f"{{{ns_p}}}embeddedFont")
+etree.SubElement(ef, f"{{{ns_p}}}font").set("typeface", face)
+etree.SubElement(ef, f"{{{ns_p}}}regular").set(f"{{{ns_r}}}id", rid)
+```
+- **Source**: DOAU `src/report/generate_exco_report.py::_embed_pptx_fonts` (verified embedded fonts render in LibreOffice PDF).
+
+## PATTERN-005: Build native editable PPTX from HTML DOM geometry
+- **Context**: Need editable slides (text/cards/tables) from an HTML deck without redrawing layout manually.
+- **Pattern**: Open HTML in Playwright at fixed viewport; extract per-element rects + computed styles + rich runs via JS; map CSS px → inches with `sx = slide_width_in / canvas_px_width`, `pt = px * sx * 72`; build shapes bottom-up; set zero textbox margins, exact `Pt(pt*1.2)` line spacing, run-level font names; hide `.cover-content` before screenshotting cover background so cover text stays native; use Plotly PNGs only for charts.
+- **Example**:
+```python
+sx = 20.0 / 1280.0
+x, y, w, h = (Inches(v["x"] * sx), Inches(v["y"] * sx), Inches(v["w"] * sx), Inches(v["h"] * sx))
+p.line_spacing = Pt(pt_value * 1.2)
+run.font.name = "Aptos Bold" if bold else "Aptos"
+```
+- **Source**: DOAU `generate_exco_report.py::export_exco_pptx`, `tests/test_exco_pptx_export.py`.
+
+## PATTERN-006: Verify PPTX rendering with LibreOffice headless + PyMuPDF
+- **Context**: PowerPoint COM automation fails (`0x80080005`) and XML inspection does not show real font/wrap behavior.
+- **Pattern**: Convert PPTX → PDF with `soffice --headless --norestore -env:UserInstallation=file:///<temp-profile> --convert-to pdf --outdir <out> <pptx>`; render pages with PyMuPDF `get_pixmap(dpi=120)`; check `doc.get_page_fonts(0)` includes the embedded font name (subset prefix like `BAAAAA+Aptos`); compare against reference deck rendered the same way; clean temp files.
+- **Example**:
+```python
+import fitz
+doc = fitz.open(pdf_path)
+print([f[3] for f in doc.get_page_fonts(0)])
+for i, page in enumerate(doc, 1):
+    page.get_pixmap(dpi=120).save(f"slide_{i:02d}.png")
+```
+- **Source**: DOAU verification workflow 2026-12-24.
+
+## PATTERN-007: Measure table column widths from exactly one row
+- **Context**: Mapping HTML tables to native PPTX tables; computing column widths from DOM.
+- **Pattern**: Use `table.querySelector('tr').querySelectorAll('th,td')` to read one row's cell widths. Avoid `tr:first-child th, tr:first-child td` which matches both the header row and the first body row (double-length list → columns shrunk ~50% after normalization).
+- **Example**:
+```js
+column_widths: [...t.querySelector('tr').querySelectorAll('th,td')].map(c => c.getBoundingClientRect().width)
+```
+- **Source**: DOAU bug fix in `_EXTRACT_JS` (2026-12-24).
+
+## PATTERN-008: Two-tier visual quality gate with locked defaults
+- **Context**: Need objective, repeatable slide layout QA before exporting PPTX.
+- **Pattern**: Measure per-slide browser metrics (content fill, visual share, bottom gap, takeaway share, chart height, min fonts, clip/overlap/overflow); use named target constants (WARN band) and fail boundaries at module top; classify cover/control/data/chart slides; write `.md` + `.json`; raise on FAIL; append PPTX structure check to same artifacts; add PASS/FAIL tests; tune thresholds only from an approved reference deck and log changes.
+- **Example**:
+```python
+MIN_CONTENT_FILL = 75.0; WARN_CONTENT_FILL = 65.0
+reviews = review_exco_visuals(html, md_path, json_path, expected_slides=13)
+```
+- **Source**: DOAU `src/report/exco_visual_review.py`, `tests/test_exco_visual_review.py`.
+
 ---
 *Add new patterns here as they are discovered.*

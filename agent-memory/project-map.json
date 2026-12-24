@@ -12,6 +12,12 @@
       "context": "projects/vjc-corporate-fin/context.md",
       "decisions": null,
       "bugs": null
+    },
+    "doau": {
+      "workspace": "C:/Users/Acer/Desktop/Dan on food/DOAU",
+      "context": "projects/doau/context.md",
+      "decisions": "projects/doau/decisions.md",
+      "bugs": "projects/doau/bugs.md"
     }
   }
 }

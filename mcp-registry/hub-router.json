@@ -253,6 +253,59 @@
         "step_2_skill": "citation-auditor/SKILL.md",
         "step_3_paper_audit": "citation-auditor/skills/audit-paper/SKILL.md"
       }
+    },
+    "report_visual_pipeline": {
+      "priority": 65,
+      "intent": "reporting",
+      "trigger_keywords": [
+        "pptx",
+        "powerpoint",
+        "libreoffice",
+        "render html",
+        "html render",
+        "html sang ảnh",
+        "plotly png",
+        "editable pptx",
+        "slide editable",
+        "visual review",
+        "visual quality gate",
+        "báo cáo tháng exco",
+        "monthly presentation report",
+        "reporting pipeline"
+      ],
+      "examples": [
+        "xuất pptx editable từ html báo cáo tháng",
+        "render html ra ảnh và chấm điểm chất lượng slide",
+        "kiểm tra pptx bằng libreoffice và embed font aptos"
+      ],
+      "negative_keywords": [],
+      "persona": "agent-personas/fullstack-architect.md",
+      "chain": null,
+      "workflow": "agent-runtime/workflows/feature-build.yaml",
+      "skills": [
+        "reporting-hub",
+        "report-html-render",
+        "report-plotly-chart",
+        "report-pptx-native",
+        "report-pptx-verify",
+        "report-visual-gate",
+        "report-monthly-pipeline",
+        "hub-workflow",
+        "hub-file-rules"
+      ],
+      "agents": ["hub-implementer", "hub-reviewer"],
+      "checklist": "evals/checklists/report-deliverable.md",
+      "output_template": "agent-runtime/templates/handoff.md",
+      "protocol": {
+        "step_1_hub": "reporting-hub/SKILL.md",
+        "step_2_html_render": "reporting-hub/html-render-pipeline/SKILL.md",
+        "step_3_plotly_chart": "reporting-hub/plotly-chart-export/SKILL.md",
+        "step_4_pptx_native": "reporting-hub/pptx-native-export/SKILL.md",
+        "step_5_pptx_verify": "reporting-hub/pptx-render-verify/SKILL.md",
+        "step_6_visual_gate": "reporting-hub/visual-quality-gate/SKILL.md",
+        "step_7_monthly_pipeline": "reporting-hub/monthly-report-pipeline/SKILL.md",
+        "step_8_eval": "evals/checklists/report-deliverable.md"
+      }
     }
   },
   "global_execution_mandate": "Mọi phản hồi phải tuân thủ nghiêm ngặt protocol tương ứng. Nhiều route match: áp dụng ambiguity_policy và multi_intent; nếu vẫn mơ hồ thì hỏi user. Nghiêm cấm in lại toàn bộ file nếu chỉ sửa dòng nhỏ (diff-only-protocol)."
