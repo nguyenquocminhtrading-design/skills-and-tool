@@ -44,6 +44,21 @@ function Normalize-GitPath([string]$Value) {
   return $v
 }
 
+function Test-ReparseInPath([string]$FullPath) {
+  if (-not $FullPath.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+  $rel = $FullPath.Substring($rootPrefix.Length)
+  $current = $rootFull
+  foreach ($seg in ($rel -split '[\\/]')) {
+    if ([string]::IsNullOrEmpty($seg) -or $seg -eq '.') { continue }
+    $current = Join-Path $current $seg
+    if (Test-Path -LiteralPath $current) {
+      $item = Get-Item -LiteralPath $current -Force
+      if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { return $true }
+    }
+  }
+  return $false
+}
+
 function Resolve-ExplicitFile([string]$Value) {
   if ([string]::IsNullOrWhiteSpace($Value)) { throw "Empty -Paths value is not allowed." }
   if ($Value -match '[\*\?]') { throw "Wildcard/pathspec is not allowed in -Paths: $Value" }
@@ -63,9 +78,8 @@ function Resolve-ExplicitFile([string]$Value) {
   if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
     throw "Path must be an existing file inside the repository (directories, '.', globs are rejected): $Value"
   }
-  $fi = Get-Item -LiteralPath $full -Force
-  if (($fi.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-    throw "Symlink/reparse point is not allowed: $Value"
+  if (Test-ReparseInPath $full) {
+    throw "Symlink/junction/reparse point is not allowed in path: $Value"
   }
   return $full.Substring($rootPrefix.Length).Replace('\', '/')
 }
@@ -189,7 +203,7 @@ function Get-FindingsForPathBytes([string]$Rel, [byte[]]$Bytes, [string]$Mode, [
     [void]$findings.Add([pscustomobject]@{ Category = 'SensitivePath'; Path = $Rel; Detail = 'secret/credential file name' })
     return @($findings)
   }
-  if ($lower -match $protectedRe -or $lower -match '(^|/)extracted_data\.json$' -or $base -match '(?i)^DOAU[_-]' -or $lower -match '\.(xlsx|xlsm)$') {
+  if ($lower -match $protectedRe -or $lower -match '(^|/)extracted_data\.json$' -or $base -match '(?i)^DOAU[_-]' -or $lower -match '\.(xlsx|xlsm|xls|ods|tsv)$') {
     [void]$findings.Add([pscustomobject]@{ Category = 'FinancialData'; Path = $Rel; Detail = 'protected data path or spreadsheet filename' })
     return @($findings)
   }
@@ -259,12 +273,12 @@ function Get-SensitiveFindings([string[]]$RelativePaths) {
   $all = New-Object System.Collections.ArrayList
   foreach ($rel in $RelativePaths) {
     $full = Join-Path $root ($rel -replace '/', '\')
+    if (Test-ReparseInPath $full) {
+      [void]$all.Add([pscustomobject]@{ Category = 'Symlink'; Path = $rel; Detail = 'symlink/junction/reparse point is not allowed' })
+      continue
+    }
     if (Test-Path -LiteralPath $full -PathType Leaf) {
       $fi = Get-Item -LiteralPath $full -Force
-      if (($fi.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-        [void]$all.Add([pscustomobject]@{ Category = 'Symlink'; Path = $rel; Detail = 'symlink/reparse point is not allowed' })
-        continue
-      }
       if ($fi.Length -gt $maxScanBytes) {
         foreach ($f in @(Get-FindingsForPathBytes $rel $null '' $true)) { [void]$all.Add($f) }
         continue
@@ -542,6 +556,9 @@ foreach ($c in $candidates) {
   if (Test-Path -LiteralPath $fullC -PathType Container) {
     throw "Candidate is a directory/nested repository and will not be staged automatically: $c"
   }
+  if (Test-Path -LiteralPath $fullC -PathType Leaf) {
+    if (Test-ReparseInPath $fullC) { throw "Candidate path contains symlink/junction/reparse point: $c" }
+  }
 }
 
 $sensitiveOverrideConfirmed = $false
@@ -630,6 +647,18 @@ if ($candidates.Count -eq 0) {
         }
         if ([string]::IsNullOrWhiteSpace($msg)) { $msg = "update" }
 
+        $msgFindings = New-Object System.Collections.ArrayList
+        foreach ($p in $contentPatterns) {
+          if ([regex]::IsMatch($msg, $p.Re)) {
+            [void]$msgFindings.Add([pscustomobject]@{ Category = $p.Cat; Path = '<commit-message>'; Detail = $p.Name })
+          }
+        }
+        if ($msgFindings.Count -gt 0) {
+          Show-Findings $msgFindings
+          if (-not $AllowSensitive) { throw "Sensitive content detected in commit message; commit blocked." }
+          if (-not $sensitiveOverrideConfirmed -and -not (Confirm-SensitiveOverride)) { throw "Sensitive commit message not approved; commit aborted." }
+        }
+
         Write-Host "[COMMIT] Creating commit..." -ForegroundColor Cyan
         & git commit -m $msg
         if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
@@ -711,24 +740,30 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if ($currentOrigin -and ($currentOrigin -ne $expectedOrigin)) {
+  Write-Host "[WARN] Current origin: $currentOrigin (expected $expectedOrigin)" -ForegroundColor Yellow
+  if ($env:CONFIRM_REMOTE -ne "yes") {
+    throw "Origin differs from expected ($expectedOrigin). Re-run with CONFIRM_REMOTE=yes to explicitly allow/change it."
+  }
   if ($currentOrigin -match '^(?i)(https?)://') {
-    Write-Host "[WARN] Current HTTP origin: $currentOrigin" -ForegroundColor Yellow
-    if ($env:CONFIRM_REMOTE -ne "yes") {
-      throw "Origin differs from expected ($expectedOrigin). Re-run with CONFIRM_REMOTE=yes to change it."
-    }
+    Write-Host "[WARN] Confirmed HTTP origin mismatch; resetting origin to expected URL." -ForegroundColor Yellow
     & git remote set-url origin $expectedOrigin
     if ($LASTEXITCODE -ne 0) { throw "git remote set-url failed" }
+    $currentOrigin = $expectedOrigin
   } else {
-    Write-Host "[WARN] Non-HTTP origin (local/self-hosted) allowed: $currentOrigin" -ForegroundColor Yellow
+    Write-Host "[WARN] Explicitly confirmed non-HTTP origin allowed: $currentOrigin" -ForegroundColor Yellow
   }
 }
+if (-not $currentOrigin) {
+  $currentOrigin = (& git remote get-url origin).Trim()
+}
+Write-Host "[PUSH-TARGET] branch=$branch origin=$currentOrigin" -ForegroundColor Cyan
 
 if ($env:CONFIRM_PUSH -ne "yes") {
   if ($env:CONFIRM_PUSH -eq "no") {
     Write-Host "Not pushed (CONFIRM_PUSH=no)." -ForegroundColor Yellow
     exit 1
   }
-  $ans = Read-Host "Push branch '$branch' to origin now? Type yes to continue"
+  $ans = Read-Host "Push branch '$branch' to $currentOrigin now? Type yes to continue"
   if ($ans -ne "yes") {
     Write-Host "Committed locally, NOT pushed." -ForegroundColor Yellow
     exit 1
