@@ -272,7 +272,7 @@ try {
   Assert-Check "Aborted main push leaves remote main absent" ([string]::IsNullOrWhiteSpace($remoteMainRef))
 
   Write-Host ""
-  Write-Host "Summary: PASS=$($script:pass) FAIL=$($script:fail) SKIP=$($script:skip)" -ForegroundColor Cyan
+  Write-Host "Summary: ok=$($script:pass) fail=$($script:fail) skip=$($script:skip)" -ForegroundColor Cyan
   if ($script:fail -gt 0) { exit 1 } else { exit 0 }
 }
 finally {
