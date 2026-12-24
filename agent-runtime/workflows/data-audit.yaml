@@ -8,7 +8,7 @@ steps:
   - id: scope_and_materiality
     agent: hub-orchestrator
     inputs: [audit_request]
-    outputs: [scope, standards, materiality_config, data_protection_plan, open_questions]
+    outputs: [contract, acceptance_criteria, in_scope, out_of_scope, files_allowed, files_forbidden, commands_allowed, data_classification, high_risk, open_questions, scope, standards, materiality_config, data_protection_plan]
     gate: materiality_defined_data_protection_confirmed_and_no_open_questions
     approval: true
   - id: intake

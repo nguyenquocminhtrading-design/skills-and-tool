@@ -1,6 +1,6 @@
 id: research-verify
 route: research_and_citation
-description: Verify claims against primary sources with clarified scope, snapshots and deterministic validation.
+description: Verify claims against primary sources with clarified scope, snapshots, deterministic validation and high-risk sign-off when applicable.
 persona: agent-personas/technical-writer.md
 checklist: null
 agent_checklist: evals/checklists/agent-workflow.md
@@ -8,7 +8,7 @@ steps:
   - id: clarify
     agent: hub-orchestrator
     inputs: [request]
-    outputs: [contract, claims_list, scope, out_of_scope, open_questions]
+    outputs: [contract, acceptance_criteria, in_scope, out_of_scope, files_allowed, files_forbidden, commands_allowed, data_classification, high_risk, open_questions, claims_list, scope]
     gate: claims_scope_clarified_and_no_open_questions
     approval: true
   - id: collect
@@ -33,14 +33,27 @@ steps:
   - id: validate
     agent: hub-researcher
     inputs: [reports_json]
-    outputs: [validation_result]
+    outputs: [validation_result, raw_command_outputs]
     gate: validate_report_exit_zero
+    approval: false
+  - id: independent_review
+    agent: hub-reviewer
+    inputs: [reports_json, validation_result, contract, raw_command_outputs]
+    outputs: [review_report]
+    gate: independent_review_approved
     approval: false
   - id: report
     agent: hub-researcher
     outputs: [audit_report]
     gate: no_unverifiable_claims_marked_supported
     approval: false
+  - id: human_signoff
+    when: high_risk
+    agent: user
+    inputs: [audit_report, validation_result]
+    outputs: [signoff_note]
+    gate: human_signoff_recorded_if_high_risk
+    approval: true
   - id: handoff
     agent: hub-orchestrator
     outputs: [handoff_report, ledger_entry]

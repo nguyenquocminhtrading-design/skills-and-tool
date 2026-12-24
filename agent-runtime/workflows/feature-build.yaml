@@ -1,6 +1,6 @@
 id: feature-build
 route: feature_build_end_to_end
-description: Build a feature end-to-end with confirmed contract, task branch, verified evidence and independent audit.
+description: Build a feature end-to-end with confirmed contract, task branch, verified evidence, independent audit and high-risk human sign-off.
 persona: agent-personas/fullstack-architect.md
 chain: prompt-library/chains/feature-build.md
 checklist: evals/checklists/code-quality.md
@@ -10,7 +10,7 @@ steps:
     agent: hub-orchestrator
     skill: hub-router
     inputs: [user_request]
-    outputs: [contract, acceptance_criteria, in_scope, out_of_scope, files_allowed, files_forbidden, commands_allowed, data_classification, open_questions]
+    outputs: [contract, acceptance_criteria, in_scope, out_of_scope, files_allowed, files_forbidden, commands_allowed, data_classification, high_risk, open_questions]
     gate: contract_confirmed_and_no_open_questions
     approval: true
   - id: plan

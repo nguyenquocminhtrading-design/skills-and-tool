@@ -1,6 +1,6 @@
 id: bug-fix
 route: bug_diagnosis_and_fix
-description: Clarify, reproduce with a failing test, fix minimally, verify and independently audit a bug.
+description: Clarify, reproduce with a failing test, fix minimally, verify, independently audit and sign off high-risk bugs.
 persona: agent-personas/roles/senior-dev.md
 chain: prompt-library/chains/bug-fix.md
 checklist: evals/checklists/code-quality.md
@@ -9,7 +9,7 @@ steps:
   - id: contract
     agent: hub-orchestrator
     inputs: [bug_report]
-    outputs: [contract, error_message, repro_steps, environment, files_allowed, files_forbidden, commands_allowed, open_questions]
+    outputs: [contract, acceptance_criteria, in_scope, out_of_scope, files_allowed, files_forbidden, commands_allowed, data_classification, high_risk, error_message, repro_steps, environment, open_questions]
     gate: contract_confirmed_and_no_open_questions
     approval: true
   - id: prepare_branch
