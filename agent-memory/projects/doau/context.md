@@ -36,11 +36,13 @@
 7. AI summary: **chạy tay**, nguồn gồm `DOAU_Viz` workbook (sheet `Cash_Flow`), xuất `exco_ai_summary.md` riêng trước; chưa nhúng slide/PPTX.
 
 ## Do NOT
-- [ ] Không sửa dữ liệu nguồn (`01_raw_drop`, `02_inputs`, `03_audit_check`, `99_archive`).
+- [ ] Không sửa trực tiếp `01_raw_drop`, `02_inputs`, `03_audit_check`, `04_reports`, `99_archive` bằng tay/edit tool. Chỉ ghi qua pipeline/script đã duyệt (`run.py`, report/export scripts) kèm gate sẵn có (reconcile, visual quality gate); ưu tiên copy/staging và `--dry-run`.
 - [ ] Không sửa file reference người dùng (`DOAU_Exco_Report_*_mêchck.pptx.pptx`).
 - [ ] Không thêm dependency/scheduler/API external khi chưa được duyệt.
-- [ ] Không ghi số liệu tài chính, PII, token vào tài liệu hub/memory/log.
+- [ ] Không ghi/dán số liệu tài chính thô, PII, token vào chat, log, memory, commit hay tài liệu hub.
 - [ ] Không tự bịa claim khi input thiếu field (vd aging); chênh lệch phải ghi chú rõ.
+- [ ] Mọi thay đổi code: branch riêng (`feature/...`/`fix/...`), commit nhỏ, verify bằng `pytest` + `run.py`/gate, audit lần 2 context mới; high-risk (tiền) cần human sign-off + model khác nếu có.
+- [ ] Không dùng `git add .`/`git add -A` mù quáng; không push thẳng `main` khi chưa được duyệt.
 
 ## Current Focus
 - 2026-12-24: chuẩn 13 slide đã chốt; `reporting-hub/` đã ghi lại kỹ năng vào hub. Kế tiếp (khi user duyệt): P1 `--prepare` + P2A AI summary mẫu 2026-11 từ `DOAU_Viz_2026-11.xlsx` ra file riêng.

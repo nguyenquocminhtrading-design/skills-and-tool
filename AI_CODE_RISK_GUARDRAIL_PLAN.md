@@ -2,7 +2,7 @@
 
 > **Ngày tạo:** 2026-12-24
 > **Owner:** OpenCode agent (hub-orchestrator) - thực thi cần user duyệt
-> **Status:** draft - chờ user duyệt để triển khai
+> **Status:** approved 2026-12-24 - executing on branch `feature/guardrail-hardening` (independent audit + handoff recorded in `reports/`)
 > **Purpose:** Đánh giá mức tuân thủ của hierarchy/rules hiện tại với 7 nguyên tắc giảm rủi ro AI code, và lập kế hoạch bổ sung các lớp còn thiếu (hợp đồng giao việc, hỏi khi mơ hồ, guardrail, branch/commit nhỏ, verify bằng thực thi, audit lần 2 độc lập, đo lường học từ lỗi).
 > **Inputs:** yêu cầu user (7 nguyên tắc + 4 câu trả lời làm rõ ngày 2026-12-24); `hub-manifest.json`; `AGENTS.md`; `guardrails/*`; `agent-runtime/rules/*`; `agent-runtime/workflows/*`; `agent-runtime/templates/*`; `evals/*`; `mcp-registry/hub-router.json`; `C:/Users/Acer/.config/opencode/opencode.jsonc`; agents/commands tại `C:/Users/Acer/.config/opencode/`.
 > **Quyết định làm rõ của user (2026-12-24):**

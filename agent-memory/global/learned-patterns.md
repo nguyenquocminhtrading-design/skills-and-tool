@@ -109,5 +109,15 @@ reviews = review_exco_visuals(html, md_path, json_path, expected_slides=13)
 ```
 - **Source**: DOAU `src/report/exco_visual_review.py`, `tests/test_exco_visual_review.py`.
 
+## PATTERN-009: Enforce guardrails in three layers (rule + gate + validator/permission)
+- **Context**: When a hub guideline must be reliably followed by every future agent session, a note in memory/README alone is not enough.
+- **Pattern**: (1) always-on rule under `agent-runtime/rules/*.md` (auto-loaded via `opencode.jsonc` `instructions` glob) with concrete stop/ask behaviour; (2) workflow/template gate (`contract_confirmed`, `tests_pass`, evidence table, rollback, independent-review section); (3) automated check in `verify-hub.ps1`/`evals/run-evals.ps1`/`hub-doctor.ps1` and host permission (`opencode.jsonc`) where enforceable. Test with a demo ambiguous request and a temp-repo dry-run.
+- **Example**:
+```text
+rules/01-task-contract.md -> workflow feature-build.yaml gate contract_confirmed -> run-evals.ps1 checks rule/plan sections
+opencode.jsonc permission deny edit **/DOAU/01_raw_drop/** + rule 02-change-safety pipeline-only
+```
+- **Source**: Hub guardrail hardening 2026-12-24 (`AI_CODE_RISK_GUARDRAIL_PLAN.md`).
+
 ---
 *Add new patterns here as they are discovered.*

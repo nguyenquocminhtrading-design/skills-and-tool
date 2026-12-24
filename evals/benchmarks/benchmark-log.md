@@ -13,7 +13,7 @@
 
 | Date | Project | Task | Escaped bugs (post-merge) | Rework needed (Y/N) | Audit misses | Rule/checklist/script updated | Notes |
 |------|---------|------|---------------------------|---------------------|--------------|-------------------------------|-------|
-| — | — | — | — | — | — | — | *Add entries here* |
+| 2026-12-24 | skills-and-tool | Guardrail hardening (7 principles) | 0 | Yes - 1 independent audit round returned NEEDS_REVISION; fixes applied and re-audited | 0 (round 1 caught push-staging bypasses, shell/DOAU enforcement gap, workflow/doc gaps) | rules 01/02/13/14/15, 5 workflow YAMLs, plan/handoff templates, push_to_github.ps1, run-evals.ps1, hub-doctor.ps1, .gitignore | Clarify gate exercised before plan: 4 questions asked + answered; same-model reviewer limitation noted; human sign-off recorded in handoff; branch not merged/pushed |
 
 - **Escaped bugs after merge**: bugs found after merge that a gate/audit missed (include bug ID).
 - **Rework needed**: task had to be redone or reopened after handoff.
