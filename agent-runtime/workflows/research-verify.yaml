@@ -1,13 +1,19 @@
 id: research-verify
 route: research_and_citation
-description: Verify claims against primary sources with snapshots and deterministic validation.
+description: Verify claims against primary sources with clarified scope, snapshots and deterministic validation.
 persona: agent-personas/technical-writer.md
 checklist: null
 steps:
+  - id: clarify
+    agent: hub-orchestrator
+    inputs: [request]
+    outputs: [contract, claims_list, scope, out_of_scope, open_questions]
+    gate: claims_scope_clarified_and_no_open_questions
+    approval: true
   - id: collect
     agent: hub-researcher
-    inputs: [claims_or_questions]
-    outputs: [claims_list, source_list]
+    inputs: [claims_list]
+    outputs: [source_list]
     gate: sources_identified
     approval: false
   - id: snapshot
@@ -33,4 +39,9 @@ steps:
     agent: hub-researcher
     outputs: [audit_report]
     gate: no_unverifiable_claims_marked_supported
+    approval: false
+  - id: handoff
+    agent: hub-orchestrator
+    outputs: [handoff_report, ledger_entry]
+    gate: evidence_complete
     approval: false

@@ -1,32 +1,32 @@
 id: data-audit
 route: financial_accounting_audit
-description: Audit financial data with traceable sources, recomputation, tie-outs and findings register.
+description: Read-only financial data audit on protected paths with traceable sources, recomputation, tie-outs, independent review and human sign-off.
 persona: agent-personas/fa-auditor.md
 checklist: evals/checklists/financial-audit.md
 steps:
   - id: scope_and_materiality
     agent: hub-orchestrator
     inputs: [audit_request]
-    outputs: [scope, standards, materiality_config]
-    gate: materiality_defined_with_base
+    outputs: [scope, standards, materiality_config, data_protection_plan, open_questions]
+    gate: materiality_defined_and_data_protection_confirmed
     approval: true
   - id: intake
     agent: hub-data-auditor
     skill: hub-memory
     inputs: [source_files]
     outputs: [source_manifest, snapshots_with_hash]
-    gate: every_source_has_sha256
+    gate: every_source_has_sha256_and_sources_untouched
     approval: false
   - id: prepare
     agent: hub-data-auditor
     inputs: [snapshots]
-    outputs: [data_dictionary, profiling_report, exceptions]
-    gate: profiling_passed
+    outputs: [working_copy, data_dictionary, profiling_report, exceptions]
+    gate: profiling_passed_and_protected_dirs_read_only
     approval: false
   - id: recompute
     agent: hub-data-auditor
     inputs: [data_dictionary]
-    outputs: [recompute_results, tie_out_report]
+    outputs: [recompute_results, tie_out_report, raw_command_outputs]
     gate: zero_material_differences
     approval: false
   - id: evaluate
@@ -38,5 +38,22 @@ steps:
   - id: report
     agent: hub-data-auditor
     outputs: [audit_report]
-    gate: signoff_recorded
+    gate: audit_report_has_independence_section
+    approval: false
+  - id: independent_review
+    agent: hub-reviewer
+    inputs: [audit_report, source_manifest, tie_out_report, raw_command_outputs]
+    outputs: [review_report]
+    gate: independent_review_approved
+    approval: false
+  - id: human_signoff
+    agent: user
+    inputs: [review_report, audit_report]
+    outputs: [signoff_note]
+    gate: human_signoff_recorded
+    approval: true
+  - id: handoff
+    agent: hub-orchestrator
+    outputs: [handoff_report, ledger_entry, memory_update]
+    gate: evidence_complete
     approval: false

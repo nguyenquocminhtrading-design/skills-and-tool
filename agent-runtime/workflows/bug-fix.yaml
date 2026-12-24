@@ -1,37 +1,48 @@
 id: bug-fix
 route: bug_diagnosis_and_fix
-description: Reproduce, diagnose, fix minimally and verify a bug.
+description: Clarify, reproduce with a failing test, fix minimally, verify and independently audit a bug.
 persona: agent-personas/roles/senior-dev.md
 chain: prompt-library/chains/bug-fix.md
-checklist: evals/checklists/code-quality.md
+checklist: evals/checklists/agent-workflow.md
 steps:
-  - id: gather
+  - id: contract
     agent: hub-orchestrator
     inputs: [bug_report]
-    outputs: [error_message, repro_steps, environment]
-    gate: repro_steps_present
+    outputs: [contract, error_message, repro_steps, environment, files_allowed, files_forbidden, commands_allowed, open_questions]
+    gate: contract_confirmed_and_no_open_questions
+    approval: true
+  - id: prepare_branch
+    agent: hub-implementer
+    outputs: [task_branch, baseline_commit]
+    gate: branch_created_and_tree_clean_or_approved
     approval: false
   - id: reproduce
     agent: hub-implementer
     inputs: [repro_steps]
-    outputs: [failing_test]
-    gate: failing_test_exists
+    outputs: [failing_test, failing_test_output]
+    gate: failing_test_reproduces_bug
     approval: false
   - id: fix
     agent: hub-implementer
     skill: ponytail-audit
     inputs: [failing_test]
-    outputs: [diff]
-    gate: tests_pass
+    outputs: [diff, command_outputs]
+    gate: failing_test_passes_and_lint_typecheck_build_pass
     approval: false
   - id: review
     agent: hub-reviewer
-    inputs: [diff]
+    inputs: [diff, base_commit, contract, failing_test_output, passing_test_output]
     outputs: [review_report]
-    gate: no_critical_or_high_findings
+    gate: independent_review_approved
     approval: false
+  - id: human_signoff
+    agent: user
+    inputs: [review_report]
+    outputs: [signoff_note]
+    gate: human_signoff_recorded_if_high_risk
+    approval: true
   - id: handoff
     agent: hub-orchestrator
-    outputs: [handoff_report, memory_update]
-    gate: checklist_passed
+    outputs: [handoff_report, ledger_entry, memory_update, metrics_update]
+    gate: evidence_complete_and_learning_logged
     approval: false
