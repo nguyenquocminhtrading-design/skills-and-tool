@@ -24,6 +24,7 @@
 - [ ] Lint / typecheck / build / app-or-pipeline run commands + result recorded (or explicit reason not run).
 - [ ] Bug fix has a failing test reproduced first, then passing after fix.
 - [ ] Edge cases checked: null, empty, boundary, duplicate, wrong type, error path, data mismatch.
+- [ ] Data/report changes: if scope/override reclassifies rows, reconcile scoped buckets to scoped totals AND reported summary + override delta; never leave two conflicting totals.
 - [ ] Evidence includes `file:line` or artifact path; no "looks fine" without output.
 
 ## 5. Independent second audit
