@@ -194,7 +194,7 @@ $contentPatterns = @(
   @{ Cat = 'Secret'; Name = 'bearer-token'; Re = '(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{20,}' },
   @{ Cat = 'Secret'; Name = 'uri-credentials'; Re = '://[^/\s:@]+:[^/\s@]+@' },
   @{ Cat = 'Secret'; Name = 'credential-assignment'; Re = '(?i)(?<![A-Za-z0-9])(?:pass(?:word|wd)?|pwd|secret|api[_-]?key|access[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key|token|[A-Za-z0-9]+[_-]key)[A-Za-z0-9_.-]*["'']?\s*[:=]\s*(?:"[^"\r\n]{4,}"|''[^''\r\n]{4,}''|[^\s"''#;]{4,})' },
-  @{ Cat = 'PII'; Name = 'email'; Re = '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?!:)' },
+  @{ Cat = 'PII'; Name = 'email'; Re = '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![A-Za-z0-9_-])(?![:/])' },
   @{ Cat = 'PII'; Name = 'vn-phone'; Re = '(?<!\d)(0\d{9}|\+84\d{9,10})(?!\d)' }
 )
 $maxScanBytes = 5MB
@@ -283,17 +283,14 @@ function Get-SensitiveFindings([string[]]$RelativePaths) {
       [void]$all.Add([pscustomobject]@{ Category = 'Symlink'; Path = $rel; Detail = 'symlink/junction/reparse point is not allowed' })
       continue
     }
-    if (Test-Path -LiteralPath $full -PathType Leaf) {
-      $fi = Get-Item -LiteralPath $full -Force
-      if ($fi.Length -gt $maxScanBytes) {
-        foreach ($f in @(Get-FindingsForPathBytes $rel $null '' $true)) { [void]$all.Add($f) }
-        continue
-      }
-      $bytes = [System.IO.File]::ReadAllBytes($full)
-      foreach ($f in @(Get-FindingsForPathBytes $rel $bytes '' $false)) { [void]$all.Add($f) }
-    } else {
-      foreach ($f in @(Get-FindingsForPathBytes $rel $null '' $false)) { [void]$all.Add($f) }
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { continue }
+    $fi = Get-Item -LiteralPath $full -Force
+    if ($fi.Length -gt $maxScanBytes) {
+      foreach ($f in @(Get-FindingsForPathBytes $rel $null '' $true)) { [void]$all.Add($f) }
+      continue
     }
+    $bytes = [System.IO.File]::ReadAllBytes($full)
+    foreach ($f in @(Get-FindingsForPathBytes $rel $bytes '' $false)) { [void]$all.Add($f) }
   }
   return @($all)
 }
@@ -351,10 +348,11 @@ function Get-PendingEntries([string]$Branch) {
       foreach ($p in $paths) {
         if ([string]::IsNullOrWhiteSpace($p)) { continue }
         $norm = $p.Replace('\', '/')
-        $key = "$newMode|$newSha|$norm"
+        $shortCommit = $commit.Substring(0, 7)
+        $key = "$newMode|$newSha|$norm|$shortCommit"
         if ($seen.ContainsKey($key)) { continue }
         $seen[$key] = $true
-        [void]$entries.Add([pscustomobject]@{ Mode = $newMode; Sha = $newSha; Path = $norm })
+        [void]$entries.Add([pscustomobject]@{ Mode = $newMode; Sha = $newSha; Path = $norm; Commit = $shortCommit })
       }
     }
   }
@@ -380,18 +378,19 @@ function Get-PendingFindings([string]$Branch) {
     if ($LASTEXITCODE -ne 0) { throw "git log failed for $commit" }
     foreach ($p in $contentPatterns) {
       if ([regex]::IsMatch($msgRaw, $p.Re)) {
-        [void]$all.Add([pscustomobject]@{ Category = $p.Cat; Path = ("<commit-message:" + $commit.Substring(0, 7) + ">"); Detail = $p.Name })
+        [void]$all.Add([pscustomobject]@{ Category = $p.Cat; Path = ("<commit-message:" + $commit.Substring(0, 7) + ">"); Detail = $p.Name; Commit = $commit.Substring(0, 7); Blob = '' })
       }
     }
   }
   $blobEntries = New-Object System.Collections.ArrayList
   foreach ($e in $entries) {
+    $blobShort = if ($e.Sha.Length -ge 7) { $e.Sha.Substring(0, 7) } else { $e.Sha }
     if ($e.Mode -eq '120000') {
-      [void]$all.Add([pscustomobject]@{ Category = 'Symlink'; Path = $e.Path; Detail = 'symlink in pending commit' })
+      [void]$all.Add([pscustomobject]@{ Category = 'Symlink'; Path = $e.Path; Detail = 'symlink in pending commit'; Commit = $e.Commit; Blob = $blobShort })
       continue
     }
     if ($e.Mode -eq '160000') {
-      [void]$all.Add([pscustomobject]@{ Category = 'Gitlink'; Path = $e.Path; Detail = 'gitlink in pending commit' })
+      [void]$all.Add([pscustomobject]@{ Category = 'Gitlink'; Path = $e.Path; Detail = 'gitlink in pending commit'; Commit = $e.Commit; Blob = $blobShort })
       continue
     }
     if (($e.Mode -eq '100644' -or $e.Mode -eq '100755') -and ($e.Sha -notmatch '^0+$')) {
@@ -413,12 +412,16 @@ function Get-PendingFindings([string]$Branch) {
   foreach ($e in $blobEntries) {
     $shaKey = $e.Sha.ToLowerInvariant()
     if (-not $sizes.ContainsKey($shaKey)) {
-      [void]$all.Add([pscustomobject]@{ Category = 'ReviewRequired'; Path = $e.Path; Detail = 'staged/pending blob metadata unavailable' })
+      $blobShort = if ($shaKey.Length -ge 7) { $shaKey.Substring(0, 7) } else { $shaKey }
+      [void]$all.Add([pscustomobject]@{ Category = 'ReviewRequired'; Path = $e.Path; Detail = 'staged/pending blob metadata unavailable'; Commit = $e.Commit; Blob = $blobShort })
       continue
     }
     $size = [int64]$sizes[$shaKey]
     if ($size -gt $maxScanBytes) {
-      foreach ($f in @(Get-FindingsForPathBytes $e.Path $null $e.Mode $true)) { [void]$all.Add($f) }
+      $blobShort = if ($shaKey.Length -ge 7) { $shaKey.Substring(0, 7) } else { $shaKey }
+      foreach ($f in @(Get-FindingsForPathBytes $e.Path $null $e.Mode $true)) {
+        [void]$all.Add([pscustomobject]@{ Category = $f.Category; Path = $f.Path; Detail = $f.Detail; Commit = $e.Commit; Blob = $blobShort })
+      }
       continue
     }
     if (-not $bySha.ContainsKey($shaKey)) {
@@ -445,8 +448,9 @@ function Get-PendingFindings([string]$Branch) {
       $proc.StandardInput.Flush()
       $header = Read-AsciiLine $stream
       if ($header -notmatch '^([0-9a-fA-F]+) (\w+) (\d+)$') {
+        $blobShort = if ($sha.Length -ge 7) { $sha.Substring(0, 7) } else { $sha }
         foreach ($e in $bySha[$sha]) {
-          [void]$all.Add([pscustomobject]@{ Category = 'ReviewRequired'; Path = $e.Path; Detail = 'pending blob read failed' })
+          [void]$all.Add([pscustomobject]@{ Category = 'ReviewRequired'; Path = $e.Path; Detail = 'pending blob read failed'; Commit = $e.Commit; Blob = $blobShort })
         }
         continue
       }
@@ -467,7 +471,10 @@ function Get-PendingFindings([string]$Branch) {
       $bytes = $ms.ToArray()
       if ($objType -eq 'blob') {
         foreach ($e in $bySha[$sha]) {
-          foreach ($f in @(Get-FindingsForPathBytes $e.Path $bytes $e.Mode $false)) { [void]$all.Add($f) }
+          $blobShort = if ($sha.Length -ge 7) { $sha.Substring(0, 7) } else { $sha }
+          foreach ($f in @(Get-FindingsForPathBytes $e.Path $bytes $e.Mode $false)) {
+            [void]$all.Add([pscustomobject]@{ Category = $f.Category; Path = $f.Path; Detail = $f.Detail; Commit = $e.Commit; Blob = $blobShort })
+          }
         }
       }
     }
@@ -486,7 +493,11 @@ function Show-Findings([object[]]$Findings) {
   }
   Write-Host "  [BLOCK] Sensitive findings: $($Findings.Count)" -ForegroundColor Red
   foreach ($f in $Findings) {
-    Write-Host "    - [$($f.Category)] $($f.Path) ($($f.Detail))" -ForegroundColor Yellow
+    $extra = ""
+    if ($f.PSObject.Properties.Name -contains 'Commit' -and $f.Commit) {
+      $extra = " (commit=$($f.Commit)" + $(if ($f.PSObject.Properties.Name -contains 'Blob' -and $f.Blob) { ", blob=$($f.Blob)" } else { "" }) + ")"
+    }
+    Write-Host "    - [$($f.Category)] $($f.Path) ($($f.Detail))$extra" -ForegroundColor Yellow
   }
 }
 
@@ -546,12 +557,16 @@ if ($DryRun) {
   }
   Write-Host "[DRYRUN] git status:" -ForegroundColor Yellow
   & git status --short
+  $dryBlockers = 0
+  if ($gitlinkEntries.Count -gt 0) { $dryBlockers++ }
+  if ($preStaged.Count -gt 0) { $dryBlockers++ }
+  if ($onMain -and -not $AllowMain) { $dryBlockers++ }
   if ($onMain) { Write-Host "[DRYRUN] NOTE: non-dry-run would refuse to operate on '$branch' without -AllowMain." -ForegroundColor Yellow }
-  if ($dryFindingsCount -gt 0) {
-    Write-Host "[DRYRUN] $dryFindingsCount finding(s) present: a real run would be blocked (dry-run exit 1). No index/working-tree/remote changes were made." -ForegroundColor Yellow
+  if (($dryFindingsCount + $dryBlockers) -gt 0) {
+    Write-Host "[DRYRUN] $dryFindingsCount finding(s), $dryBlockers blocker(s): a real run would be blocked (dry-run exit 1). No index/working-tree/remote changes were made." -ForegroundColor Yellow
     exit 1
   }
-  Write-Host "[DRYRUN] Clean: a real run would not be blocked by findings. No stage, no commit, no push, and no index/working-tree changes were made." -ForegroundColor Yellow
+  Write-Host "[DRYRUN] Clean: a real run would not be blocked. No stage, no commit, no push, and no index/working-tree changes were made." -ForegroundColor Yellow
   exit 0
 }
 

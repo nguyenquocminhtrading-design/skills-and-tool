@@ -108,6 +108,8 @@ try {
   Set-Content -LiteralPath "keyvars.txt" -Value $stripeLine -Encoding UTF8
   Set-Content -LiteralPath ".env-prod" -Value $dbPassLine -Encoding UTF8
   Set-Content -LiteralPath "putty.ppk" -Value "dummy-ppk-content" -Encoding UTF8
+  $sshNotes = ('git' + '@' + 'github.com:org/repo.git') + "`n" + ('ssh://git' + '@' + 'github.com/org/repo')
+  Set-Content -LiteralPath "ssh_notes.txt" -Value $sshNotes -Encoding UTF8
   $binBytes = [byte[]](@(0) + [System.Text.Encoding]::ASCII.GetBytes($awsKey))
   [System.IO.File]::WriteAllBytes((Join-Path $temp "binary_notes.txt"), $binBytes)
   Set-Content -LiteralPath "utf16_notes.txt" -Value $credLine -Encoding Unicode
@@ -158,6 +160,7 @@ try {
   )) {
     Assert-Check ("DryRun detects " + $expected.Name) ($dry.Out -match $expected.Pattern) "pattern=$($expected.Pattern)"
   }
+  Assert-Check "Scanner does not flag SSH URLs as email PII" (-not ($dry.Out -match 'PII\] ssh_notes\.txt')) "out_matches=$($dry.Out -match 'ssh_notes')"
 
   # B. Main refusal
   $mainRun = Invoke-PushScript $scriptPath "-Paths normal.txt -NoPush"
@@ -252,7 +255,7 @@ try {
   }
 
   # Clean working tree fixtures before push-path tests
-  foreach ($f in @(".env", "prod.env", "prod.env.local", ".env-prod", "DOAU_Viz_2026-11.xlsx", "pii.txt", "dump.sql", "leak.json", "notes_cred.txt", "notes_pass.txt", "notes_uri.txt", "notes_bearer.txt", "notes_quote.txt", "binary_notes.txt", "utf16_notes.txt", "large.bin", "dataset.tsv", "junction_target.cs", "config.json", "keyvars.txt", "putty.ppk")) {
+  foreach ($f in @(".env", "prod.env", "prod.env.local", ".env-prod", "DOAU_Viz_2026-11.xlsx", "pii.txt", "dump.sql", "leak.json", "notes_cred.txt", "notes_pass.txt", "notes_uri.txt", "notes_bearer.txt", "notes_quote.txt", "binary_notes.txt", "utf16_notes.txt", "large.bin", "dataset.tsv", "junction_target.cs", "config.json", "keyvars.txt", "putty.ppk", "ssh_notes.txt")) {
     Remove-Item -LiteralPath (Join-Path $temp $f) -Force -ErrorAction SilentlyContinue
   }
   & git checkout -q -- normal2.txt "docs/guide.txt"
@@ -289,6 +292,23 @@ try {
   Assert-Check "Pushurl override refusal did not push" ([string]::IsNullOrWhiteSpace((Get-RemoteRef $remote "refs/heads/feature/guardrail-test")))
   & git config --unset remote.origin.pushurl 2>$null
   & git remote set-url origin $remote
+
+  # url.<base>.pushInsteadOf rewrite must also require CONFIRM_REMOTE
+  $insteadOk = $true
+  & git config "url.$remote.pushInsteadOf" $expectedTempOrigin 2>$null
+  if ($LASTEXITCODE -eq 0) {
+    & git remote set-url origin $expectedTempOrigin
+    $env:CONFIRM_PUSH = "yes"
+    $insteadRefuse = Invoke-PushScript $scriptPath ""
+    Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
+    Assert-Check "Refuses pushInsteadOf rewrite without CONFIRM_REMOTE" ($insteadRefuse.Code -ne 0 -and $insteadRefuse.Out -match 'Origin differs from expected')
+    Assert-Check "pushInsteadOf rewrite refusal did not push" ([string]::IsNullOrWhiteSpace((Get-RemoteRef $remote "refs/heads/feature/guardrail-test")))
+    & git config --remove-section "url.$remote" 2>$null
+    & git remote set-url origin $remote
+  } else {
+    $script:skip++
+    Write-Host "[SKIP] pushInsteadOf config test skipped (could not set url subsection key)." -ForegroundColor Yellow
+  }
 
   # HTTP origin mismatch after CONFIRM_REMOTE=yes resets fetch origin to expected URL; CONFIRM_PUSH=no still aborts
   & git remote set-url origin "http://example.invalid/other/repo.git"
