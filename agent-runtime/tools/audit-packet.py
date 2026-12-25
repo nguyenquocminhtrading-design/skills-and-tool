@@ -412,7 +412,7 @@ def build(args: argparse.Namespace) -> int:
             print(f"[FAIL] --state file too large: {args.state}", file=sys.stderr)
             return 1
         try:
-            state_in = json.load(open(args.state, "r", encoding="utf-8"))
+            state_in = json.load(open(args.state, "r", encoding="utf-8-sig"))
         except Exception as exc:  # noqa: BLE001 - surface invalid state as error
             print(f"[FAIL] cannot parse --state {args.state}: {exc}", file=sys.stderr)
             return 1
