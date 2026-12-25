@@ -48,6 +48,8 @@ class AuditPacketTests(unittest.TestCase):
             "evals/benchmarks/benchmark-log.md", "audit metrics should stay excluded\n"
         )
         self._write("AI_CODE_RISK_PLAN.md", "plan evidence excluded\n")
+        self._write("agent-runtime/ledger/README.md", "ledger docs base\n")
+        self._write("agent-runtime/ledger/2026-01-01-run.json", '{"a": 1}\n')
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "base")
         self._write("src/app.py", "print('head')\n" + "# extra\n")
@@ -61,6 +63,8 @@ class AuditPacketTests(unittest.TestCase):
             "audit metrics should stay excluded\nrow\n",
         )
         self._write("AI_CODE_RISK_PLAN.md", "plan evidence excluded\nmore\n")
+        self._write("agent-runtime/ledger/README.md", "ledger docs head\n")
+        self._write("agent-runtime/ledger/2026-01-01-run.json", '{"a": 2}\n')
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "head")
 
@@ -109,6 +113,11 @@ class AuditPacketTests(unittest.TestCase):
         diff = open(os.path.join(out, "diff.patch"), encoding="utf-8").read()
         self.assertIn("src/app.py", diff)
         self.assertIn("docs/readme.md", diff)
+        self.assertIn("agent-runtime/ledger/README.md", diff)
+        self.assertIn(
+            "agent-runtime/ledger/2026-01-01-run.json", manifest["excluded_files"]
+        )
+        self.assertNotIn("2026-01-01-run.json", diff)
         for excluded in (
             "reports/guardrail-hardening-handoff.md",
             "evals/benchmarks/benchmark-log.md",
@@ -211,6 +220,56 @@ class AuditPacketTests(unittest.TestCase):
         delta = open(os.path.join(out2, "diff.patch"), encoding="utf-8").read()
         self.assertIn("src/fix.py", delta)
         self.assertNotIn("docs/readme.md", delta)
+
+    def test_missing_or_invalid_state_fails_loudly(self):
+        missing = os.path.join(self.tmp, "missing-state.json")
+        proc = run(
+            [
+                sys.executable,
+                TOOL,
+                "build",
+                "--repo",
+                self.repo,
+                "--base",
+                "HEAD~1",
+                "--head",
+                "HEAD",
+                "--tier",
+                "T1",
+                "--out",
+                os.path.join(self.tmp, "packet-missing-state"),
+                "--state",
+                missing,
+            ],
+            check=False,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("--state file not found", proc.stderr)
+        bad = os.path.join(self.tmp, "bad-state.json")
+        with open(bad, "w", encoding="utf-8") as fh:
+            fh.write("{not json")
+        proc2 = run(
+            [
+                sys.executable,
+                TOOL,
+                "build",
+                "--repo",
+                self.repo,
+                "--base",
+                "HEAD~1",
+                "--head",
+                "HEAD",
+                "--tier",
+                "T1",
+                "--out",
+                os.path.join(self.tmp, "packet-bad-state"),
+                "--state",
+                bad,
+            ],
+            check=False,
+        )
+        self.assertNotEqual(proc2.returncode, 0)
+        self.assertIn("cannot parse --state", proc2.stderr)
 
     def test_tier_budgets_increase_and_contract_truncates(self):
         contract = os.path.join(self.tmp, "contract.md")

@@ -156,7 +156,7 @@ if ($null -ne $pythonCmd -and (Test-Path -LiteralPath $workflowValidator -PathTy
 # 3b2. Compact audit-packet tool unit tests (stdlib only, fast)
 $packetTests = Join-Path $root "evals\test_audit_packet.py"
 if ($null -ne $pythonCmd -and (Test-Path -LiteralPath $packetTests -PathType Leaf)) {
-  $ptOut = (& python $packetTests 2>&1 | Out-String)
+  $ptOut = (& $pythonCmd.Source $packetTests 2>&1 | Out-String)
   $ptOk = ($LASTEXITCODE -eq 0)
   Write-Check $ptOk "audit-packet unit tests (exclusions, budgets, appendices, delta/state)"
   if (-not $ptOk) { Write-Host (($ptOut -split "`r?`n" | Select-Object -Last 12) -join "`n") -ForegroundColor Red }

@@ -50,7 +50,7 @@ DEFAULT_EXCLUDES = [
     "reports/*audit*",
     "reports/*review*",
     "evals/benchmarks/benchmark-log.md",
-    "agent-runtime/ledger/*",
+    "agent-runtime/ledger/*.json",
     "*_PLAN.md",
     "plans/*",
     "tmp/*",
@@ -93,18 +93,23 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def write_capped(path: str, text: str, max_bytes: int) -> tuple[bool, int]:
+def truncate_utf8(text: str, max_bytes: int) -> tuple[str, bool]:
+    """Truncate text to <= max_bytes UTF-8 without splitting a multibyte character."""
     raw = text.encode("utf-8")
-    truncated = len(raw) > max_bytes
-    if truncated:
-        suffix = "\n[truncated: see raw evidence file]\n"
-        raw = raw[: max(0, max_bytes - len(suffix.encode("utf-8")))] + suffix.encode(
-            "utf-8"
-        )
+    if len(raw) <= max_bytes:
+        return text, False
+    suffix = "\n[truncated: see raw evidence file]\n"
+    limit = max(0, max_bytes - len(suffix.encode("utf-8")))
+    cut = raw[:limit].decode("utf-8", errors="ignore")
+    return cut + suffix, True
+
+
+def write_capped(path: str, text: str, max_bytes: int) -> tuple[bool, int]:
+    capped, truncated = truncate_utf8(text, max_bytes)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as fh:
-        fh.write(raw)
-    return truncated, len(raw)
+        fh.write(capped.encode("utf-8"))
+    return truncated, os.path.getsize(path)
 
 
 def sha256_file(path: str) -> str:
@@ -217,8 +222,6 @@ def split_diff_chunks(
             piece_bytes += line_bytes
         if piece:
             chunks.append([(f"{path} (part {part_no + 1})", "".join(piece))])
-        for idx in range(len(chunks)):
-            record_mapping(idx, path)
     flush()
     # Fill mapping after final chunk ordering.
     mapping.clear()
@@ -295,7 +298,8 @@ def build_verification_digest(
         "",
     ]
     key_re = re.compile(
-        r"(exit\s*[=:]|\[FAIL\]|\[PASS\].*(?:complete|OK|clean|Summary)|Summary:|PASS lines=|FAIL lines=|"
+        r"(exit\s*[=:]|^COMMAND:|^BACKUP:|^SIGNOFF:|^NOTES:|^WARN_EXPLAINED:|"
+        r"\[FAIL\]|\[PASS\].*(?:complete|clean|Summary)|Summary:|PASS lines=|FAIL lines=|"
         r"finding\(s\)|\[OK\]|\[BLOCK\]|Clean:|SKIP\])",
         re.IGNORECASE,
     )
@@ -309,7 +313,7 @@ def build_verification_digest(
         )
         picked = [ln.strip() for ln in lines if key_re.search(ln)]
         # Drop repetitive PASS lines once counts are shown; keep at most 18 key lines.
-        picked = [ln for ln in picked if not ln.startswith("[PASS]")] or picked
+        picked = [ln for ln in picked if not ln.startswith("[PASS]")]
         for ln in picked[:18]:
             out.append(f"- {ln[:240]}")
         cats, top_paths = summarize_findings_lines(lines)
@@ -399,6 +403,24 @@ def build(args: argparse.Namespace) -> int:
     budget = TIERS[tier]
 
     os.makedirs(args.out, exist_ok=True)
+    state_in = {}
+    if args.state:
+        if not os.path.exists(args.state):
+            print(f"[FAIL] --state file not found: {args.state}", file=sys.stderr)
+            return 1
+        if os.path.getsize(args.state) > MAX_PRIOR_STATE_BYTES:
+            print(f"[FAIL] --state file too large: {args.state}", file=sys.stderr)
+            return 1
+        try:
+            state_in = json.load(open(args.state, "r", encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001 - surface invalid state as error
+            print(f"[FAIL] cannot parse --state {args.state}: {exc}", file=sys.stderr)
+            return 1
+        if not isinstance(state_in, dict):
+            print(
+                f"[FAIL] --state must be a JSON object: {args.state}", file=sys.stderr
+            )
+            return 1
     for stale in os.listdir(args.out):
         if (
             stale.startswith("diff-appendix-")
@@ -431,6 +453,7 @@ def build(args: argparse.Namespace) -> int:
             "core.quotepath=false",
             "diff",
             "--name-only",
+            "--no-renames",
             base_sha,
             head_sha,
         ).splitlines()
@@ -442,7 +465,14 @@ def build(args: argparse.Namespace) -> int:
 
     numstat: dict[str, tuple[int, int]] = {}
     for line in run_git(
-        repo, "-c", "core.quotepath=false", "diff", "--numstat", base_sha, head_sha
+        repo,
+        "-c",
+        "core.quotepath=false",
+        "diff",
+        "--numstat",
+        "--no-renames",
+        base_sha,
+        head_sha,
     ).splitlines():
         parts = line.split("\t")
         if len(parts) >= 3:
@@ -455,7 +485,15 @@ def build(args: argparse.Namespace) -> int:
     file_diffs: list[tuple[str, str]] = []
     for path in included:
         diff = run_git(
-            repo, "diff", "--no-color", "--unified=3", base_sha, head_sha, "--", path
+            repo,
+            "diff",
+            "--no-color",
+            "--no-renames",
+            "--unified=3",
+            base_sha,
+            head_sha,
+            "--",
+            path,
         )
         if diff.strip():
             file_diffs.append((path, diff))
@@ -518,11 +556,6 @@ def build(args: argparse.Namespace) -> int:
     evidence_index_truncated = build_evidence_index(args.out, evidence)
 
     # previous findings for delta rounds
-    state_in = {}
-    if args.state and os.path.exists(args.state):
-        size = os.path.getsize(args.state)
-        if size <= MAX_PRIOR_STATE_BYTES:
-            state_in = json.load(open(args.state, "r", encoding="utf-8"))
     previous_findings_text = None
     if delta_from and state_in.get("findings"):
         lines = ["# Prior findings status (delta round input only)", ""]
@@ -618,9 +651,6 @@ def build(args: argparse.Namespace) -> int:
             }
             for name in prompt_names
         ]
-    manifest["manifest_bytes"] = len(
-        json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")
-    )
     with open(manifest_path, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(manifest, fh, ensure_ascii=False, indent=2)
         fh.write("\n")
