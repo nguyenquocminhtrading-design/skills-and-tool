@@ -2,7 +2,7 @@
 
 > **Ngày tạo:** 2026-12-25
 > **Owner:** OpenCode agent (đề xuất cho user duyệt)
-> **Status:** draft — chỉ phân tích & lập plan, **chưa sửa code/config**
+> **Status:** executed 2026-12-25 on branch `feature/audit-token-optimization` (user approved "chạy theo recommend"); pilot replay + new task compact audits passed (R1 NEEDS_REVISION -> R2 delta APPROVED); merge/push pending user
 > **Purpose:** Giữ độ chắc của audit lần 2 nhưng giảm mạnh token/time tiêu tốn; thay cơ chế "full diff + full evidence + full re-audit mỗi vòng" bằng audit theo risk tier, packet tối thiểu, delta re-review và bằng chứng deterministic.
 > **Inputs:** 8 vòng audit thực tế của task guardrail-hardening (2026-12-24→25), kích thước bundle/round, rule `14-independent-audit.md`, `13-testing.md`, `evals/checklists/agent-workflow.md`, `reports/guardrail-hardening-handoff.md`.
 > **Ràng buộc:** Không code trong bước này. Mọi thay đổi code/config sau khi user duyệt plan.
@@ -160,7 +160,18 @@ T2 không có nghĩa gửi full mọi thứ: vẫn dùng packet + digest + evide
 
 ---
 
-## 7. Next step
+## 8. Kết quả thực thi & pilot (2026-12-25)
+
+- Đã triển khai Phase 0–4 trên branch `feature/audit-token-optimization` (base `feb6305`): rule 14 token-budget/tier/stop-rule; template plan (risk tier/AC ID) & handoff (audit efficiency); ledger schema; checklist; tool `agent-runtime/tools/audit-packet.py` + unit tests `evals/test_audit_packet.py` (6 tests PASS); host commands `/hub-review` compact + `/hub-review-deep`, `hub-reviewer` compact output cap + deep/shard preserved; READMEs, run-evals, hub-doctor, verify-hub cập nhật.
+- **Pilot replay guardrail T2:** prompt 130,390 bytes / 32,598 token ước tính vs baseline round-8 sanitized bundle 362,000 bytes / ~90,500–110,000 tokens => **~64% reduction**; auto split 1 appendix; loại evidence files (plan/handoff/benchmark; lưu ý bản pilot build trước khi sửa R1-H1 nên còn loại ledger README — sau fix pattern chỉ loại `agent-runtime/ledger/*.json`). Chi tiết: `reports/audit-token-optimization-handoff.md`.
+- **Pilot task mới (chính task này):** R1 packet 66,591 bytes / 16,648 tokens; compact reviewer R1 `NEEDS_REVISION` (1 High + 2 Medium blocking + Low); sửa batch; R2 delta 19,080 bytes / 4,770 tokens -> `APPROVED` không còn finding. Tổng input 2 vòng ~21.4k tokens.
+- **Quyết định recommended đã áp dụng:** budgets T0/T1/T2 = 40/100/160KB; tier auto T2; max 2 rounds mặc định; Low non-blocking; Medium chỉ block AC/security/data integrity; giữ `/hub-review-deep`; pilot replay + task mới.
+- **Verification:** `run-evals.ps1` exit 0 — 124 PASS / 0 FAIL (gồm packet unit tests + workflow structural + push tests); `verify-hub.ps1` exit 0; `hub-doctor.ps1` failed=0 warnings=2; `validate_workflows.py` PASS; `test_audit_packet.py` 6 tests OK.
+- **Residual:** same-model limitation; token proxy bytes/4; pilot nhỏ; shell-ask runtime UI smoke test chưa chạy; host config backup ở temp; branch chưa merge/push.
+
+---
+
+## 7. Next step (kế hoạch gốc)
 
 - User trả lời 6 quyết định ở mục 6 (hoặc chọn recommended hết) → bắt đầu Phase 0–1 (rules/templates/budget), sau đó Phase 2–3 (prompt/tooling), Phase 4 pilot trước khi đổi default.
 - Chưa sửa bất kỳ code/config nào cho đến khi user duyệt plan này.
