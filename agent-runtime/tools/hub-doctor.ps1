@@ -107,7 +107,7 @@ if (-not (Test-Path -LiteralPath $configPath)) {
         $shellAsked = @($perms | Where-Object { $_.action -eq "shell" -and $_.effect -eq "ask" -and $_.resource -like ("*DOAU/" + $d + "*") }).Count -gt 0
         if ($shellAsked) { Pass "permission ask shell touching DOAU/$d" } else { Fail "missing permission ask shell touching DOAU/$d" }
       }
-      $requiredAsks = @("git add .", "git add ./", "git add -A", "git add --all", "git add -u", "git add *", "git add -- *", "git add -- .", "git branch -M main", "git branch -m main")
+      $requiredAsks = @("git add .", "git add ./", "git add -A", "git add --all", "git add -u", "git add *", "git add -- *", "git add -- .", "git add :*", "git add :/*", "git add -f *", "git add --force *", "git stage *", "git -C * add *", "git branch -M main", "git branch -m main")
       foreach ($cmd in $requiredAsks) {
         $asked = @($perms | Where-Object { $_.action -eq "shell" -and $_.effect -eq "ask" -and $_.resource -eq $cmd }).Count -gt 0
         if ($asked) { Pass "permission ask shell: $cmd" } else { Fail "missing permission ask shell: $cmd" }
@@ -184,9 +184,9 @@ if (Test-Path -LiteralPath $pushScript) {
 $gitignorePath = Join-Path $hub ".gitignore"
 if (Test-Path -LiteralPath $gitignorePath) {
   $giText = Get-Content -LiteralPath $gitignorePath -Raw -Encoding UTF8
-  if ($giText.Contains(".env") -and $giText.Contains("*.env") -and $giText.Contains("DOAU_*") -and $giText.Contains("01_raw_drop/")) { Pass "root .gitignore covers secrets and DOAU data" } else { Fail "root .gitignore missing secret/DOAU patterns" }
+  if ($giText.Contains(".env") -and $giText.Contains("*.env") -and $giText.Contains("DOAU_*") -and $giText.Contains("01_raw_drop/") -and $giText.Contains("*.ppk")) { Pass "root .gitignore covers secrets and DOAU data" } else { Fail "root .gitignore missing secret/DOAU patterns" }
   $giOk = $true
-  foreach ($sample in @(".env", "prod.env", "config.pem", "DOAU_Viz_2026-11.xlsx", "01_raw_drop/x")) {
+  foreach ($sample in @(".env", ".env-prod", "prod.env", "putty.ppk", "config.pem", "DOAU_Viz_2026-11.xlsx", "01_raw_drop/x")) {
     & git -C $hub check-ignore -q -- $sample
     if ($LASTEXITCODE -ne 0) { $giOk = $false }
   }

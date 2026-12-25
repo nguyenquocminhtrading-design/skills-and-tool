@@ -79,6 +79,28 @@ def validate_file(path, errors):
         if not isinstance(step, dict) or not step.get("id"):
             fail(errors, f"{wf_id}: step #{idx} is not a mapping with id")
             return
+    # Dataflow: each input must be external or produced by an earlier step
+    external_inputs = {
+        "user_request",
+        "design_brief_or_screenshot",
+        "audit_request",
+        "bug_report",
+        "request",
+        "source_files",
+    }
+    produced = set()
+    for step in steps:
+        step_id = step.get("id")
+        step_inputs = set(step.get("inputs") or [])
+        missing = sorted(
+            i for i in step_inputs if i not in produced and i not in external_inputs
+        )
+        if missing:
+            fail(
+                errors,
+                f"{wf_id}: step {step_id!r} inputs not produced by earlier steps: {', '.join(missing)}",
+            )
+        produced.update(step.get("outputs") or [])
     by_id = {s["id"]: s for s in steps}
     ids_order = [s.get("id") for s in steps]
 

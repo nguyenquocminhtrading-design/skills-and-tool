@@ -118,6 +118,12 @@ function Get-StagedPaths {
   return @($raw -split [char]0 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.TrimEnd("`r", "`n").Replace('\', '/') })
 }
 
+function Get-OriginPushUrls {
+  $raw = @(& git remote get-url --push --all origin 2>$null)
+  if ($LASTEXITCODE -ne 0 -or $raw.Count -eq 0) { return @() }
+  return @($raw | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
+
 function Get-GitlinkEntries {
   return @(& git ls-files -s | Where-Object { $_ -match '^160000\s' })
 }
@@ -187,8 +193,8 @@ $contentPatterns = @(
   @{ Cat = 'Secret'; Name = 'slack-token'; Re = 'xox[baprs]-[A-Za-z0-9-]{10,}' },
   @{ Cat = 'Secret'; Name = 'bearer-token'; Re = '(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{20,}' },
   @{ Cat = 'Secret'; Name = 'uri-credentials'; Re = '://[^/\s:@]+:[^/\s@]+@' },
-  @{ Cat = 'Secret'; Name = 'credential-assignment'; Re = '(?i)(?<![A-Za-z0-9])(?:pass(?:word|wd)?|pwd|secret|api[_-]?key|access[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key|token)[A-Za-z0-9_.-]*\s*[:=]\s*(?:"[^"\r\n]{4,}"|''[^''\r\n]{4,}''|[^\s"''#;]{4,})' },
-  @{ Cat = 'PII'; Name = 'email'; Re = '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' },
+  @{ Cat = 'Secret'; Name = 'credential-assignment'; Re = '(?i)(?<![A-Za-z0-9])(?:pass(?:word|wd)?|pwd|secret|api[_-]?key|access[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key|token|[A-Za-z0-9]+[_-]key)[A-Za-z0-9_.-]*["'']?\s*[:=]\s*(?:"[^"\r\n]{4,}"|''[^''\r\n]{4,}''|[^\s"''#;]{4,})' },
+  @{ Cat = 'PII'; Name = 'email'; Re = '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?!:)' },
   @{ Cat = 'PII'; Name = 'vn-phone'; Re = '(?<!\d)(0\d{9}|\+84\d{9,10})(?!\d)' }
 )
 $maxScanBytes = 5MB
@@ -198,8 +204,8 @@ function Get-FindingsForPathBytes([string]$Rel, [byte[]]$Bytes, [string]$Mode, [
   $findings = New-Object System.Collections.ArrayList
   $base = Split-Path -Leaf $Rel
   $lower = $Rel.ToLowerInvariant()
-  $isEnvFile = (($base -match '(?i)(^\.env(\.|$)|\.env$|\.env\.|^\.envrc$)') -and ($base -notmatch '(?i)\.env\.example$'))
-  if ($isEnvFile -or $lower -match '\.(pem|key|p12|pfx)$' -or $lower -match '(^|/)id_rsa' -or $lower -match '(^|/)(credentials?|secrets?)(\.|$)') {
+  $isEnvFile = (($base -match '(?i)(^\.env([-.]|$)|\.env$|\.env[.-]|^\.envrc$)') -and ($base -notmatch '(?i)(^|\.)env[.-]example$'))
+  if ($isEnvFile -or $lower -match '\.(pem|key|p12|pfx|jks|keystore|ppk)$' -or $lower -match '(^|/)id_rsa' -or $lower -match '(^|/)(credentials?|secrets?)(\.|$)') {
     [void]$findings.Add([pscustomobject]@{ Category = 'SensitivePath'; Path = $Rel; Detail = 'secret/credential file name' })
     return @($findings)
   }
@@ -369,6 +375,15 @@ function Read-AsciiLine([System.IO.Stream]$Stream) {
 function Get-PendingFindings([string]$Branch) {
   $entries = @(Get-PendingEntries $Branch)
   $all = New-Object System.Collections.ArrayList
+  foreach ($commit in @(Get-PendingCommits $Branch)) {
+    $msgRaw = (& git log -1 --format=%B $commit | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw "git log failed for $commit" }
+    foreach ($p in $contentPatterns) {
+      if ([regex]::IsMatch($msgRaw, $p.Re)) {
+        [void]$all.Add([pscustomobject]@{ Category = $p.Cat; Path = ("<commit-message:" + $commit.Substring(0, 7) + ">"); Detail = $p.Name })
+      }
+    }
+  }
   $blobEntries = New-Object System.Collections.ArrayList
   foreach ($e in $entries) {
     if ($e.Mode -eq '120000') {
@@ -437,27 +452,22 @@ function Get-PendingFindings([string]$Branch) {
       }
       $objType = $Matches[2]
       $objSize = [int64]$Matches[3]
-      if ($objSize -gt $maxScanBytes) {
+      if ($objSize -gt $maxScanBytes) { throw "Unexpected oversized blob in pending scan: $sha" }
+      $ms = New-Object System.IO.MemoryStream
+      $buf = New-Object byte[] 65536
+      $remaining = $objSize
+      while ($remaining -gt 0) {
+        $want = [int][Math]::Min($buf.Length, $remaining)
+        $read = $stream.Read($buf, 0, $want)
+        if ($read -le 0) { throw "Unexpected EOF reading blob $sha" }
+        $ms.Write($buf, 0, $read)
+        $remaining -= $read
+      }
+      [void]$stream.ReadByte()
+      $bytes = $ms.ToArray()
+      if ($objType -eq 'blob') {
         foreach ($e in $bySha[$sha]) {
-          foreach ($f in @(Get-FindingsForPathBytes $e.Path $null $e.Mode $true)) { [void]$all.Add($f) }
-        }
-      } else {
-        $ms = New-Object System.IO.MemoryStream
-        $buf = New-Object byte[] 65536
-        $remaining = $objSize
-        while ($remaining -gt 0) {
-          $want = [int][Math]::Min($buf.Length, $remaining)
-          $read = $stream.Read($buf, 0, $want)
-          if ($read -le 0) { throw "Unexpected EOF reading blob $sha" }
-          $ms.Write($buf, 0, $read)
-          $remaining -= $read
-        }
-        [void]$stream.ReadByte()
-        $bytes = $ms.ToArray()
-        if ($objType -eq 'blob') {
-          foreach ($e in $bySha[$sha]) {
-            foreach ($f in @(Get-FindingsForPathBytes $e.Path $bytes $e.Mode $false)) { [void]$all.Add($f) }
-          }
+          foreach ($f in @(Get-FindingsForPathBytes $e.Path $bytes $e.Mode $false)) { [void]$all.Add($f) }
         }
       }
     }
@@ -521,20 +531,27 @@ if ($DryRun) {
   }
   Write-Host "Candidate files: $($candidates.Count)" -ForegroundColor Cyan
   foreach ($c in $candidates) { Write-Host "  - $c" }
+  $dryFindingsCount = 0
   if ($candidates.Count -gt 0) {
     $findings = @(Get-SensitiveFindings $candidates)
+    $dryFindingsCount += $findings.Count
     Show-Findings $findings
   }
   $pendingCommits = @(Get-PendingCommits $branch)
   Write-Host "[DRYRUN] Pending commits in push range: $($pendingCommits.Count)" -ForegroundColor Yellow
   if ($pendingCommits.Count -gt 0) {
     $pendFindings = @(Get-PendingFindings $branch)
+    $dryFindingsCount += $pendFindings.Count
     Show-Findings $pendFindings
   }
   Write-Host "[DRYRUN] git status:" -ForegroundColor Yellow
   & git status --short
-  Write-Host "[DRYRUN] No stage, no commit, no push, and no index/working-tree changes were made." -ForegroundColor Yellow
   if ($onMain) { Write-Host "[DRYRUN] NOTE: non-dry-run would refuse to operate on '$branch' without -AllowMain." -ForegroundColor Yellow }
+  if ($dryFindingsCount -gt 0) {
+    Write-Host "[DRYRUN] $dryFindingsCount finding(s) present: a real run would be blocked (dry-run exit 1). No index/working-tree/remote changes were made." -ForegroundColor Yellow
+    exit 1
+  }
+  Write-Host "[DRYRUN] Clean: a real run would not be blocked by findings. No stage, no commit, no push, and no index/working-tree changes were made." -ForegroundColor Yellow
   exit 0
 }
 
@@ -724,6 +741,7 @@ if ($onMain) {
 }
 
 $currentOrigin = $null
+$pushUrls = @()
 & git remote get-url origin *> $null
 if ($LASTEXITCODE -ne 0) {
   Write-Host "[INFO] No origin yet. Creating GitHub repo..." -ForegroundColor Yellow
@@ -739,24 +757,35 @@ if ($LASTEXITCODE -ne 0) {
   $currentOrigin = (& git remote get-url origin).Trim()
 }
 
-if ($currentOrigin -and ($currentOrigin -ne $expectedOrigin)) {
-  Write-Host "[WARN] Current origin: $currentOrigin (expected $expectedOrigin)" -ForegroundColor Yellow
-  if ($env:CONFIRM_REMOTE -ne "yes") {
-    throw "Origin differs from expected ($expectedOrigin). Re-run with CONFIRM_REMOTE=yes to explicitly allow/change it."
+if ($currentOrigin) {
+  $pushUrls = @(Get-OriginPushUrls)
+  if ($pushUrls.Count -eq 0) { $pushUrls = @($currentOrigin) }
+  $originMismatch = ($currentOrigin -ne $expectedOrigin) -or ($pushUrls.Count -ne 1) -or ($pushUrls[0] -ne $expectedOrigin)
+  if ($originMismatch) {
+    Write-Host "[WARN] Fetch origin: $currentOrigin | Effective push URL(s): $($pushUrls -join ', ') | Expected: $expectedOrigin" -ForegroundColor Yellow
+    if ($env:CONFIRM_REMOTE -ne "yes") {
+      throw "Origin differs from expected ($expectedOrigin). Re-run with CONFIRM_REMOTE=yes to explicitly allow/change it."
+    }
+    if (($currentOrigin -match '^(?i)(https?)://') -and ($currentOrigin -ne $expectedOrigin)) {
+      Write-Host "[WARN] Confirmed HTTP origin mismatch; resetting fetch origin to expected URL." -ForegroundColor Yellow
+      & git remote set-url origin $expectedOrigin
+      if ($LASTEXITCODE -ne 0) { throw "git remote set-url failed" }
+      $currentOrigin = $expectedOrigin
+      $pushUrls = @(Get-OriginPushUrls)
+      if ($pushUrls.Count -eq 0) { $pushUrls = @($currentOrigin) }
+      if ($pushUrls.Count -ne 1 -or $pushUrls[0] -ne $expectedOrigin) {
+        Write-Host "[WARN] Explicitly confirmed push URL override remains effective: $($pushUrls -join ', ')" -ForegroundColor Yellow
+      }
+    } else {
+      Write-Host "[WARN] Explicitly confirmed origin/push URL mismatch accepted: fetch=$currentOrigin push=$($pushUrls -join ', ')" -ForegroundColor Yellow
+    }
   }
-  if ($currentOrigin -match '^(?i)(https?)://') {
-    Write-Host "[WARN] Confirmed HTTP origin mismatch; resetting origin to expected URL." -ForegroundColor Yellow
-    & git remote set-url origin $expectedOrigin
-    if ($LASTEXITCODE -ne 0) { throw "git remote set-url failed" }
-    $currentOrigin = $expectedOrigin
-  } else {
-    Write-Host "[WARN] Explicitly confirmed non-HTTP origin allowed: $currentOrigin" -ForegroundColor Yellow
-  }
-}
-if (-not $currentOrigin) {
+} else {
   $currentOrigin = (& git remote get-url origin).Trim()
+  $pushUrls = @(Get-OriginPushUrls)
+  if ($pushUrls.Count -eq 0) { $pushUrls = @($currentOrigin) }
 }
-Write-Host "[PUSH-TARGET] branch=$branch origin=$currentOrigin" -ForegroundColor Cyan
+Write-Host "[PUSH-TARGET] branch=$branch origin=$currentOrigin push=$($pushUrls -join ',')" -ForegroundColor Cyan
 
 if ($env:CONFIRM_PUSH -ne "yes") {
   if ($env:CONFIRM_PUSH -eq "no") {

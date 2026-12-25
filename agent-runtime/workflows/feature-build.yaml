@@ -36,14 +36,14 @@ steps:
   - id: review
     agent: hub-reviewer
     skill: hub-workflow
-    inputs: [diff, base_commit, contract, acceptance_criteria, raw_command_results]
+    inputs: [diff, baseline_commit, contract, acceptance_criteria, command_outputs]
     outputs: [review_report]
     gate: independent_review_approved
     approval: false
   - id: human_signoff
     when: high_risk
     agent: user
-    inputs: [review_report, verification_evidence]
+    inputs: [review_report, command_outputs]
     outputs: [signoff_note]
     gate: human_signoff_recorded_if_high_risk
     approval: true

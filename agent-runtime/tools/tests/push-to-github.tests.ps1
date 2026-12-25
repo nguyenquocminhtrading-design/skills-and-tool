@@ -62,6 +62,11 @@ $uriLine = 'DATABASE' + '_URL=' + 'postgres' + '://' + 'user' + ':' + 'secret' +
 $bearerLine = 'Authorization: ' + 'Bearer ' + ('eyJ' + 'hbGciOi' + 'JIUzI1NiJ9' + 'abcdefghijklmnopqrstuv')
 $quotedPassLine = ('pass' + 'word') + ' = "' + 'correct horse battery' + '"'
 $emailDummy = 'some' + 'one' + '@' + 'example' + '.com'
+$sshOrigin = 'git' + '@' + 'github.com:attacker/skills-and-tool.git'
+$jsonSecret = '{' + '"' + 'pass' + 'word' + '"' + ': ' + '"' + 'hun' + 'ter2' + '"' + '}'
+$stripeLine = 'STR' + 'IPE_KEY=' + 'live_' + 'dummy' + '1234567890'
+$repoLeaf = Split-Path -Leaf $temp
+$expectedTempOrigin = 'https://github.com/nguyenquocminhtrading-design/' + ($repoLeaf -replace ' ', '-') + '.git'
 
 Push-Location $temp
 try {
@@ -99,6 +104,10 @@ try {
   Set-Content -LiteralPath "notes_quote.txt" -Value $quotedPassLine -Encoding UTF8
   Set-Content -LiteralPath "dataset.tsv" -Value "id`tvalue" -Encoding UTF8
   Set-Content -LiteralPath "junction_target.cs" -Value "outside data" -Encoding UTF8
+  Set-Content -LiteralPath "config.json" -Value $jsonSecret -Encoding UTF8
+  Set-Content -LiteralPath "keyvars.txt" -Value $stripeLine -Encoding UTF8
+  Set-Content -LiteralPath ".env-prod" -Value $dbPassLine -Encoding UTF8
+  Set-Content -LiteralPath "putty.ppk" -Value "dummy-ppk-content" -Encoding UTF8
   $binBytes = [byte[]](@(0) + [System.Text.Encoding]::ASCII.GetBytes($awsKey))
   [System.IO.File]::WriteAllBytes((Join-Path $temp "binary_notes.txt"), $binBytes)
   Set-Content -LiteralPath "utf16_notes.txt" -Value $credLine -Encoding Unicode
@@ -122,7 +131,7 @@ try {
   $dry = Invoke-PushScript $scriptPath "-DryRun"
   $idxAfter = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $temp ".git\index")).Hash
   $statusAfter = (& git status --porcelain | Out-String)
-  Assert-Check "DryRun exit 0" ($dry.Code -eq 0) "exit=$($dry.Code)"
+  Assert-Check "DryRun exits 1 when findings are present" ($dry.Code -eq 1 -and $dry.Out -match 'dry-run exit 1') "exit=$($dry.Code)"
   Assert-Check "DryRun leaves index hash unchanged" ($idxBefore -eq $idxAfter)
   Assert-Check "DryRun leaves working status unchanged" ($statusBefore -eq $statusAfter)
   foreach ($expected in @(
@@ -141,7 +150,11 @@ try {
     @{ Name = "binary/NUL file"; Pattern = 'ReviewRequired\] binary_notes\.txt' },
     @{ Name = "UTF-16LE credential"; Pattern = 'Secret\] utf16_notes\.txt' },
     @{ Name = "oversized file"; Pattern = 'ReviewRequired\] large\.bin' },
-    @{ Name = "TSV data file"; Pattern = 'FinancialData\] dataset\.tsv' }
+    @{ Name = "TSV data file"; Pattern = 'FinancialData\] dataset\.tsv' },
+    @{ Name = "quoted JSON credential"; Pattern = 'Secret\] config\.json' },
+    @{ Name = "bare STRIPE_KEY assignment"; Pattern = 'Secret\] keyvars\.txt' },
+    @{ Name = "dash env filename"; Pattern = 'SensitivePath\] \.env-prod' },
+    @{ Name = "PPK key filename"; Pattern = 'SensitivePath\] putty\.ppk' }
   )) {
     Assert-Check ("DryRun detects " + $expected.Name) ($dry.Out -match $expected.Pattern) "pattern=$($expected.Pattern)"
   }
@@ -154,7 +167,7 @@ try {
   $baseCommits = [int](& git rev-list --count HEAD)
 
   # C. Sensitive files blocked before staging
-  foreach ($file in @(".env", "prod.env", "prod.env.local", "DOAU_Viz_2026-11.xlsx", "dump.sql", "leak.json", "notes_cred.txt", "notes_pass.txt", "notes_uri.txt", "notes_bearer.txt", "notes_quote.txt", "binary_notes.txt", "utf16_notes.txt", "large.bin", "dataset.tsv")) {
+  foreach ($file in @(".env", "prod.env", "prod.env.local", ".env-prod", "DOAU_Viz_2026-11.xlsx", "dump.sql", "leak.json", "notes_cred.txt", "notes_pass.txt", "notes_uri.txt", "notes_bearer.txt", "notes_quote.txt", "binary_notes.txt", "utf16_notes.txt", "large.bin", "dataset.tsv", "config.json", "keyvars.txt", "putty.ppk")) {
     $r = Invoke-PushScript $scriptPath ("-Paths '" + $file + "' -NoPush")
     Assert-Check "Blocks sensitive candidate: $file" ($r.Code -ne 0 -and $r.Out -match 'Sensitive content detected')
   }
@@ -239,7 +252,7 @@ try {
   }
 
   # Clean working tree fixtures before push-path tests
-  foreach ($f in @(".env", "prod.env", "prod.env.local", "DOAU_Viz_2026-11.xlsx", "pii.txt", "dump.sql", "leak.json", "notes_cred.txt", "notes_pass.txt", "notes_uri.txt", "notes_bearer.txt", "notes_quote.txt", "binary_notes.txt", "utf16_notes.txt", "large.bin", "dataset.tsv", "junction_target.cs")) {
+  foreach ($f in @(".env", "prod.env", "prod.env.local", ".env-prod", "DOAU_Viz_2026-11.xlsx", "pii.txt", "dump.sql", "leak.json", "notes_cred.txt", "notes_pass.txt", "notes_uri.txt", "notes_bearer.txt", "notes_quote.txt", "binary_notes.txt", "utf16_notes.txt", "large.bin", "dataset.tsv", "junction_target.cs", "config.json", "keyvars.txt", "putty.ppk")) {
     Remove-Item -LiteralPath (Join-Path $temp $f) -Force -ErrorAction SilentlyContinue
   }
   & git checkout -q -- normal2.txt "docs/guide.txt"
@@ -251,7 +264,7 @@ try {
   $headBeforePush = (& git rev-parse HEAD).Trim()
 
   # Unexpected SSH origin must be refused without CONFIRM_REMOTE
-  & git remote set-url origin "git@github.com:attacker/skills-and-tool.git"
+  & git remote set-url origin $sshOrigin
   $env:CONFIRM_PUSH = "yes"
   $sshRefuse = Invoke-PushScript $scriptPath ""
   Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
@@ -265,6 +278,29 @@ try {
   Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
   Assert-Check "Refuses unexpected local origin without CONFIRM_REMOTE" ($localRefuse.Code -ne 0 -and $localRefuse.Out -match 'Origin differs from expected')
   Assert-Check "Local origin refusal did not push" ([string]::IsNullOrWhiteSpace((Get-RemoteRef $remote "refs/heads/feature/guardrail-test")))
+
+  # Push URL override (remote.origin.pushurl) must also require CONFIRM_REMOTE even when fetch URL matches expected
+  & git remote set-url origin $expectedTempOrigin
+  & git config remote.origin.pushurl $remote
+  $env:CONFIRM_PUSH = "yes"
+  $pushUrlRefuse = Invoke-PushScript $scriptPath ""
+  Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
+  Assert-Check "Refuses pushurl override without CONFIRM_REMOTE" ($pushUrlRefuse.Code -ne 0 -and $pushUrlRefuse.Out -match 'Origin differs from expected')
+  Assert-Check "Pushurl override refusal did not push" ([string]::IsNullOrWhiteSpace((Get-RemoteRef $remote "refs/heads/feature/guardrail-test")))
+  & git config --unset remote.origin.pushurl 2>$null
+  & git remote set-url origin $remote
+
+  # HTTP origin mismatch after CONFIRM_REMOTE=yes resets fetch origin to expected URL; CONFIRM_PUSH=no still aborts
+  & git remote set-url origin "http://example.invalid/other/repo.git"
+  $env:CONFIRM_REMOTE = "yes"
+  $env:CONFIRM_PUSH = "no"
+  $httpReset = Invoke-PushScript $scriptPath ""
+  Remove-Item Env:CONFIRM_REMOTE -ErrorAction SilentlyContinue
+  Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
+  $originAfterReset = (& git remote get-url origin).Trim()
+  Assert-Check "HTTP origin mismatch confirmed resets origin to expected URL" ($originAfterReset -eq $expectedTempOrigin -and $httpReset.Out -match 'resetting fetch origin to expected URL')
+  Assert-Check "HTTP origin reset still respects CONFIRM_PUSH=no abort" ($httpReset.Code -ne 0 -and $httpReset.Out -match 'CONFIRM_PUSH=no')
+  & git remote set-url origin $remote
 
   $env:CONFIRM_REMOTE = "yes"
   $env:CONFIRM_PUSH = "yes"
@@ -322,7 +358,42 @@ try {
   Assert-Check "AllowMain still requires CONFIRM_MAIN_PUSH / main confirmation" ($mainAbort.Code -ne 0 -and $mainAbort.Out -match 'CONFIRM_MAIN_PUSH=no')
   Assert-Check "Aborted main push leaves remote main absent" ([string]::IsNullOrWhiteSpace($remoteMainRef))
 
+  # I4b. Successful main push only with -AllowMain + CONFIRM_MAIN_PUSH=yes + CONFIRM_REMOTE=yes + CONFIRM_PUSH=yes
+  $env:CONFIRM_REMOTE = "yes"
+  $env:CONFIRM_MAIN_PUSH = "yes"
+  $env:CONFIRM_PUSH = "yes"
+  $mainPush = Invoke-PushScript $scriptPath "-AllowMain"
+  Remove-Item Env:CONFIRM_REMOTE -ErrorAction SilentlyContinue
+  Remove-Item Env:CONFIRM_MAIN_PUSH -ErrorAction SilentlyContinue
+  Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
+  $remoteMainPushed = Get-RemoteRef $remote "refs/heads/main"
+  $localMainPushed = (& git rev-parse HEAD).Trim()
+  Assert-Check "AllowMain + confirmations pushes main successfully" ($mainPush.Code -eq 0 -and $remoteMainPushed -eq $localMainPushed) "exit=$($mainPush.Code) out=$($mainPush.Out)"
+
+  # I5. Pending commit message scan blocks credential-like message in an existing commit
+  & git switch -q -c feature/commit-message
+  Set-Content -LiteralPath "message_test.txt" -Value "normal change" -Encoding UTF8
+  & git add -- message_test.txt
+  & git commit -q -m ("test commit " + $credLine)
+  $msgPendingDry = Invoke-PushScript $scriptPath "-DryRun"
+  Assert-Check "Detects credential-like message in pending commit" ($msgPendingDry.Code -eq 1 -and $msgPendingDry.Out -match '\[Secret\] <commit-message:[0-9a-f]+> \(credential-assignment\)')
+
+  # I6. AllowSensitive positive path (with explicit CONFIRM_SENSITIVE=yes) commits and scans without blocking
+  & git switch -q -c feature/allow-sensitive main
+  Set-Content -LiteralPath "sensitive_ok.txt" -Value $dbPassLine -Encoding UTF8
+  $env:CONFIRM_STAGE = "yes"
+  $env:COMMIT_MSG = "test: allow sensitive override"
+  $env:CONFIRM_SENSITIVE = "yes"
+  $allowRun = Invoke-PushScript $scriptPath "-Paths sensitive_ok.txt -NoPush -AllowSensitive"
+  Remove-Item Env:CONFIRM_STAGE -ErrorAction SilentlyContinue
+  Remove-Item Env:COMMIT_MSG -ErrorAction SilentlyContinue
+  Remove-Item Env:CONFIRM_SENSITIVE -ErrorAction SilentlyContinue
+  $allowMsg = (& git log -1 --pretty=%s)
+  $allowFiles = @(& git show --name-only --pretty=format: HEAD | Where-Object { $_ -ne "" })
+  Assert-Check "AllowSensitive + CONFIRM_SENSITIVE=yes commits sensitive file" ($allowRun.Code -eq 0 -and $allowMsg -eq "test: allow sensitive override" -and ($allowFiles -contains "sensitive_ok.txt")) "exit=$($allowRun.Code) out=$($allowRun.Out)"
+
   # J. Pending commit symlink-mode (120000) detection without OS symlink privilege
+  & git switch -q main
   $mainSha = (& git rev-parse HEAD).Trim()
   $linkBlob = ("target" | & git hash-object -w --stdin).Trim()
   $tmpIndex = Join-Path $temp "tmp-symlink-index"
@@ -337,7 +408,7 @@ try {
   & git symbolic-ref HEAD refs/heads/feature/symlink-mode
   & git read-tree $symCommit
   $symDry = Invoke-PushScript $scriptPath "-DryRun"
-  Assert-Check "Detects mode-120000 symlink entry in pending commit" ($symDry.Code -eq 0 -and $symDry.Out -match '\[Symlink\] link_entry')
+  Assert-Check "Detects mode-120000 symlink entry in pending commit" ($symDry.Code -eq 1 -and $symDry.Out -match '\[Symlink\] link_entry')
 
   Write-Host ""
   Write-Host "Summary: ok=$($script:pass) fail=$($script:fail) skip=$($script:skip)" -ForegroundColor Cyan
@@ -350,6 +421,7 @@ finally {
   Remove-Item Env:CONFIRM_PUSH -ErrorAction SilentlyContinue
   Remove-Item Env:CONFIRM_MAIN_PUSH -ErrorAction SilentlyContinue
   Remove-Item Env:CONFIRM_REMOTE -ErrorAction SilentlyContinue
+  Remove-Item Env:CONFIRM_SENSITIVE -ErrorAction SilentlyContinue
   Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue
   $junctionCleanup = Join-Path $temp "junction_dir"
   if (Test-Path -LiteralPath $junctionCleanup) { & cmd /c "rmdir `"$junctionCleanup`"" 2>$null }

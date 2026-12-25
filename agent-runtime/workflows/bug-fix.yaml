@@ -32,7 +32,7 @@ steps:
     approval: false
   - id: review
     agent: hub-reviewer
-    inputs: [diff, base_commit, contract, failing_test_output, passing_test_output]
+    inputs: [diff, baseline_commit, contract, failing_test_output, command_outputs]
     outputs: [review_report]
     gate: independent_review_approved
     approval: false

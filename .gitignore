@@ -3,6 +3,8 @@
 .env.*
 *.env
 *.env.*
+.env-*
+*.env-*
 .envrc
 !.env.example
 !*.env.example
@@ -10,6 +12,9 @@
 *.key
 *.p12
 *.pfx
+*.ppk
+*.jks
+*.keystore
 id_rsa*
 
 # Financial / DOAU data (never commit source or derived data to the hub)

@@ -20,7 +20,7 @@ steps:
     approval: false
   - id: prepare
     agent: hub-data-auditor
-    inputs: [snapshots]
+    inputs: [snapshots_with_hash]
     outputs: [working_copy, data_dictionary, profiling_report, exceptions]
     gate: profiling_passed_and_protected_dirs_read_only
     approval: false
