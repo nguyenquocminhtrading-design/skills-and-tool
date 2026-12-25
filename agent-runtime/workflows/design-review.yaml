@@ -40,7 +40,7 @@ steps:
   - id: review
     agent: hub-reviewer
     skill: hub-file-rules
-    inputs: [diff, baseline_commit, contract, acceptance_criteria, command_outputs]
+    inputs: [diff, baseline_commit, contract, acceptance_criteria, command_outputs, ui_evidence]
     outputs: [review_report]
     gate: accessibility_and_design_checklist_and_independent_review_approved
     approval: false

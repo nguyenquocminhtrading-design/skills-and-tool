@@ -56,6 +56,6 @@ steps:
     approval: true
   - id: handoff
     agent: hub-orchestrator
-    outputs: [handoff_report, ledger_entry]
+    outputs: [handoff_report, ledger_entry, metrics_update]
     gate: evidence_complete
     approval: false
