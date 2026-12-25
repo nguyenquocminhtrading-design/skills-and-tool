@@ -13,6 +13,7 @@ Runtime layer that turns the skills & tool hub into an executable orchestrator f
 | `orchestrator/fixtures/routes.json` | Router regression fixtures |
 | `templates/` | File/plan/handoff/ADR/report templates with contract, verification evidence, rollback and metrics fields |
 | `tools/hub-doctor.ps1` | Health check for hub + host wiring (rules, permissions, agents, commands, push safety, router fixtures) |
+| `tools/audit-packet.py` | Build compact token-budgeted audit packets (tier T0/T1/T2, evidence exclusion, appendix split, verification digest, delta/state); token estimate = bytes/4; default max 2 audit rounds |
 | `ledger/` | Run ledger (per-run JSON records, gitignored) |
 
 ## Guardrail hardening (2026-12-24)
@@ -37,7 +38,7 @@ Global pointer: `C:/Users/Acer/.config/opencode/AGENTS.md`
 - `/hub-route <request>` - check contract gaps, route, list files
 - `/hub-plan <task>` - contract-first routed plan
 - `/hub-build <feature>` - feature-build workflow with branch/verify/independent review
-- `/hub-review <scope>` - fresh-context read-only reviewer subagent
+- `/hub-review <scope>` - fresh-context read-only reviewer subagent using compact token-budgeted audit packet (tiers T0/T1/T2, max 2 rounds, delta R2); `/hub-review-deep <scope>` for explicit deep/incident/panel audits
 - `/hub-audit <target>` - read-only data-audit workflow + human sign-off
 - `/hub-handoff` - handoff summary with evidence + ledger entry + metrics
 - `/hub-me` - print merged profile

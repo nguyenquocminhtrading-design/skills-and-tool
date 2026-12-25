@@ -37,8 +37,16 @@ One JSON file per workflow run, named `<YYYY-MM-DD>-<slug>.json`:
     "context": "fresh subagent|new chat",
     "model": "<provider/model>",
     "different_model": "yes|no",
+    "mode": "compact|deep",
+    "tier": "T0|T1|T2",
+    "packet_bytes": 0,
+    "token_estimate": 0,
+    "rounds": 1,
+    "findings": ["R1-H1:fixed"],
+    "residuals": ["Low: backlog item"],
+    "stop_reason": "clean|max_rounds|user_signoff_residual|escalated",
     "verdict": "APPROVED|NEEDS_REVISION",
-    "inputs": ["diff", "base_commit", "contract", "acceptance_criteria", "raw_command_results"]
+    "inputs": ["contract", "diff", "verification_digest", "evidence_index"]
   },
   "human_signoff": {
     "required": "yes|no",

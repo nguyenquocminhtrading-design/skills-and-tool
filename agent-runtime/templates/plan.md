@@ -6,7 +6,8 @@
 ## 1. Task Contract
 
 - **Goal:**
-- **Acceptance criteria (testable):**
+- **Risk tier:** T0 (trivial/docs) / T1 (normal code) / T2 (high-risk: money, migration, auth/permissions, prod/host config, sensitive data, DOAU protected paths)
+- **Acceptance criteria (testable):** label each `AC-1`, `AC-2`, ... so audit packet/delta can reference IDs
   1.
 - **In scope:**
 - **Out of scope:**

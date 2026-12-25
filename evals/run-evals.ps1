@@ -64,6 +64,8 @@ $requiredFiles = @(
   "agent-runtime/workflows/data-audit.yaml",
   "agent-runtime/workflows/research-verify.yaml",
   "evals/validate_workflows.py",
+  "evals/test_audit_packet.py",
+  "agent-runtime/tools/audit-packet.py",
   "agent-runtime/tools/tests/push-to-github.tests.ps1",
   "evals/benchmarks/benchmark-log.md",
   ".gitignore",
@@ -113,6 +115,11 @@ $containsChecks = @(
   @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "human_signoff_recorded"; Label = "data-audit requires human signoff" },
   @{ Path = "agent-runtime/workflows/data-audit.yaml"; Text = "evals/checklists/financial-audit.md"; Label = "data-audit keeps financial-audit checklist" },
   @{ Path = "agent-runtime/templates/plan.md"; Text = "High-risk classification"; Label = "plan template has high-risk classification field" },
+  @{ Path = "agent-runtime/templates/plan.md"; Text = "Risk tier:"; Label = "plan template has risk tier field" },
+  @{ Path = "agent-runtime/rules/14-independent-audit.md"; Text = "Token-budgeted audit"; Label = "rule 14 defines token-budgeted audit" },
+  @{ Path = "agent-runtime/rules/14-independent-audit.md"; Text = "Stop rule"; Label = "rule 14 defines stop rule" },
+  @{ Path = "evals/checklists/agent-workflow.md"; Text = "audit-packet.py"; Label = "agent-workflow checklist uses audit packet budget" },
+  @{ Path = "agent-runtime/templates/handoff.md"; Text = "Audit efficiency"; Label = "handoff template records audit efficiency metrics" },
   @{ Path = "agent-runtime/templates/handoff.md"; Text = "High-risk:"; Label = "handoff template records high-risk classification" },
   @{ Path = "agent-runtime/templates/handoff.md"; Text = "Human sign-off"; Label = "handoff template records human sign-off" },
   @{ Path = "agent-runtime/workflows/design-review.yaml"; Text = "human_signoff"; Label = "design-review has human signoff step" },
@@ -144,6 +151,17 @@ if ($null -ne $pythonCmd -and (Test-Path -LiteralPath $workflowValidator -PathTy
   if (-not $wfOk) { Write-Host $wfOut.Trim() -ForegroundColor Red }
 } else {
   Write-Check $false "workflow structural validation requires python + PyYAML + evals/validate_workflows.py (install: python -m pip install pyyaml)"
+}
+
+# 3b2. Compact audit-packet tool unit tests (stdlib only, fast)
+$packetTests = Join-Path $root "evals\test_audit_packet.py"
+if ($null -ne $pythonCmd -and (Test-Path -LiteralPath $packetTests -PathType Leaf)) {
+  $ptOut = (& python $packetTests 2>&1 | Out-String)
+  $ptOk = ($LASTEXITCODE -eq 0)
+  Write-Check $ptOk "audit-packet unit tests (exclusions, budgets, appendices, delta/state)"
+  if (-not $ptOk) { Write-Host (($ptOut -split "`r?`n" | Select-Object -Last 12) -join "`n") -ForegroundColor Red }
+} else {
+  Write-Check $false "audit-packet unit tests require python + evals/test_audit_packet.py"
 }
 
 # 3c. Real gitignore behavior via git check-ignore

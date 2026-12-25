@@ -52,6 +52,8 @@ $required = @(
   "agent-runtime/workflows/data-audit.yaml",
   "agent-runtime/workflows/research-verify.yaml",
   "evals/validate_workflows.py",
+  "evals/test_audit_packet.py",
+  "agent-runtime/tools/audit-packet.py",
   "agent-runtime/tools/tests/push-to-github.tests.ps1",
   "agent-runtime/orchestrator/router.ps1",
   "agent-runtime/orchestrator/fixtures/routes.json",
@@ -139,6 +141,10 @@ $hostTextChecks = @(
   @{ Path = (Join-Path $commandDir "hub-plan.md"); Text = "STOP"; Label = "hub-plan stops on missing contract info" },
   @{ Path = (Join-Path $commandDir "hub-build.md"); Text = "fresh context"; Label = "hub-build requires fresh-context review" },
   @{ Path = (Join-Path $commandDir "hub-review.md"); Text = "fresh"; Label = "hub-review requests fresh-context audit" },
+  @{ Path = (Join-Path $commandDir "hub-review.md"); Text = "audit-packet.py"; Label = "hub-review uses token-budgeted audit-packet.py" },
+  @{ Path = (Join-Path $commandDir "hub-review.md"); Text = "1200 tokens"; Label = "hub-review caps reviewer output" },
+  @{ Path = (Join-Path $commandDir "hub-review-deep.md"); Text = "deep"; Label = "hub-review-deep command exists for deep audits" },
+  @{ Path = (Join-Path $agentDir "hub-reviewer.md"); Text = "1200 tokens"; Label = "hub-reviewer enforces compact output cap" },
   @{ Path = (Join-Path $commandDir "hub-audit.md"); Text = "human sign-off"; Label = "hub-audit requires human sign-off" },
   @{ Path = (Join-Path $commandDir "hub-handoff.md"); Text = "file:line"; Label = "hub-handoff requires file:line evidence" },
   @{ Path = (Join-Path $commandDir "hub-route.md"); Text = "ask the user"; Label = "hub-route asks when contract is ambiguous" }
@@ -150,7 +156,7 @@ foreach ($c in $hostTextChecks) {
 
 # 4. Agents and commands
 $agents = @("hub-orchestrator.md", "hub-reviewer.md", "hub-data-auditor.md", "hub-researcher.md", "hub-frontend.md", "hub-implementer.md")
-$commands = @("hub-route.md", "hub-plan.md", "hub-build.md", "hub-review.md", "hub-audit.md", "hub-handoff.md", "hub-me.md", "hub-remember.md")
+$commands = @("hub-route.md", "hub-plan.md", "hub-build.md", "hub-review.md", "hub-review-deep.md", "hub-audit.md", "hub-handoff.md", "hub-me.md", "hub-remember.md")
 foreach ($a in $agents) {
   if (Test-Path -LiteralPath (Join-Path $agentDir $a)) { Pass "agent: $a" } else { Fail "missing agent: $a" }
 }

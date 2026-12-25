@@ -837,6 +837,16 @@ Host config (`~/.config/opencode/opencode.jsonc`, `agents/`, `commands/`, `AGENT
 - Tracked gitlink/nested repository entry **chặn** commit/push (không còn tự động flatten); phải flatten/remove thủ công trước. Script không tự rename branch sang `main`.
 - Regression tests: `agent-runtime/tools/tests/push-to-github.tests.ps1` tạo repo tạm + local bare remote; test DryRun/index hash, phát hiện/chặn secret (gồm binary/NUL, UTF-16, `*.env.*`, DB_PASS, URI creds, Bearer, passphrase quote, file >5 MB), chặn path `.`/thư mục/glob, pre-staged index, explicit commit kể cả tên có `[ ]`, commit range chứa secret bị chặn, clean-branch push commit đã có, DryRun không đổi remote, `CONFIRM_PUSH=no`/`CONFIRM_MAIN_PUSH=no` abort, gitlink block; symlink test tự skip nếu OS không cho tạo symlink.
 
+### 8.6. Audit tiết kiệm token (mặc định) & stop rule
+
+- **Tier rủi ro:** T0 docs/trivial (không logic/config/permissions, ≤ ~20 dòng); T1 code thường (mặc định); T2 high-risk tự động khi chạm tiền/tài chính, migration DB, auth/permissions, prod/host config, dữ liệu nhạy cảm hoặc vùng DOAU protected.
+- **Packet builder:** `python agent-runtime/tools/audit-packet.py build --repo <repo> --base <base> --head <head> --tier T0|T1|T2 --out <dir> --contract <contract.md ≤4KB> --verification <verification.txt>`; prompt files gồm `contract.md`, `reviewer-prompt.md`, `diff.patch` (+ `diff-appendix-*` đọc on-demand), `diff-index.md`, `verification.digest.md`, `evidence-index.md`, `manifest.json` (+ `previous-findings.md` cho R2). Token ước tính = `bytes/4`.
+- **Ngân sách:** T0 ≤ 40KB (~10k tokens), T1 ≤ 100KB (~25k), T2 ≤ 160KB (~40k); builder tự loại evidence files (`reports/*handoff*`, `reports/*audit*`, `reports/*review*`, `evals/benchmarks/benchmark-log.md`, `agent-runtime/ledger/*`, `*_PLAN.md`, raw log dumps) khỏi diff và cắt raw log vào `evidence/` chỉ đọc khi cần. `manifest.budget_ok` phải true.
+- **Vòng & dừng:** mặc định tối đa 2 vòng — R1 full compact → sửa Critical/High (và Medium blocking) một batch → R2 delta (`--base <r1_head> --head <new_head> --delta-from <r1_head> --state <r1>/audit-state.json`). R3 chỉ khi có Critical/High mới hoặc scope đổi >30%/surface T2 mới. Low không bao giờ block/không mở vòng mới; Medium chỉ block nếu ảnh hưởng acceptance/security/data integrity, còn lại residual + human sign-off.
+- **Reviewer output:** ≤ ~1200 tokens schema (Verdict, findings ID/severity/blocking/file:line/issue/fix, evidence limits, same-model note); không lặp diff/raw log.
+- **Commands:** `/hub-review <scope>` mặc định compact token-budgeted; `/hub-review-deep <scope>` cho audit sâu/incident/parallel-panel khi được yêu cầu rõ (không mặc định).
+- **Unit tests:** `python evals/test_audit_packet.py` (loại evidence, budget, appendix split, digest, delta/state, tier budgets); nằm trong `evals/run-evals.ps1`.
+
 ---
 
 ## 9. Quy tắc làm việc của tác tử

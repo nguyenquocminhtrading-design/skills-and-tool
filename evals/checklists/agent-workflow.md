@@ -28,10 +28,13 @@
 - [ ] Evidence includes `file:line` or artifact path; no "looks fine" without output.
 
 ## 5. Independent second audit
-- [ ] Audit ran in a fresh context (new chat or fresh read-only subagent) without implementation narrative.
-- [ ] Reviewer received only diff, base commit, spec/contract, acceptance criteria, raw test/command results — not first audit conclusions.
-- [ ] Findings have `file:line`, reproduction/impact, severity; verdict APPROVED / NEEDS_REVISION.
-- [ ] High-risk (money, migration, auth, production config) has human sign-off + different model when available; same-model limitation noted if applicable.
+- [ ] Risk tier T0/T1/T2 assigned (T2 auto for money, migration, auth/permissions, prod/host config, sensitive data, DOAU protected paths).
+- [ ] Audit after changes ran in fresh context with compact packet built by `audit-packet.py` within budget (T0 ≤40KB, T1 ≤100KB, T2 ≤160KB; token estimate = bytes/4).
+- [ ] Packet excludes handoff/audit/ledger/benchmark/raw log dumps/prior audit conclusions; reviewer received only contract, diff(+appendix on demand), verification digest, evidence index, previous findings (delta only).
+- [ ] Reviewer received only diff, base commit, spec/contract, acceptance criteria, verification digest — not first audit conclusions/implementation narrative.
+- [ ] Findings have stable IDs, severity, blocking flag, `file:line`, reproduction/impact, fix; verdict APPROVED / NEEDS_REVISION; output concise (≤ ~1200 tokens).
+- [ ] Stop rule followed: default ≤2 rounds (R1 full compact + R2 delta); Low never blocks/starts round; Medium blocks only if AC/security/data integrity, else residual recorded; R3 only new Critical/High or >30% scope/new T2 surface.
+- [ ] High-risk (T2) has human sign-off + different model when available; same-model limitation noted if applicable; audit metrics recorded in ledger/handoff.
 
 ## 6. Learning from defects & metrics
 - [ ] Every escaped/fixed bug has a regression test.

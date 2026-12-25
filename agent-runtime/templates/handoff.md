@@ -35,9 +35,12 @@ What changed and why (3-5 bullets max).
 
 ## Independent review
 - Context: new chat / fresh subagent; model: `<model>` (different from implementer: yes/no)
-- Inputs provided: diff + base commit + contract + acceptance criteria + raw test/command results (no prior audit conclusions)
+- Inputs provided: audit packet only (contract, diff, verification digest, evidence index; no handoff/ledger/benchmark/prior audit conclusions)
+- Audit efficiency: tier T0/T1/T2; packet bytes + token estimate (`bytes/4`); round R1/R2; findings IDs/status; mode compact/deep
 - Verdict: APPROVED / NEEDS_REVISION
 - Findings: `<file:line + severity + fix>` (or "none")
+- Residuals accepted (Low non-blocking / Medium non-AC): ...
+- Stop reason: clean / max 2 rounds / user sign-off on residual / escalation (new Critical/High)
 - Same-model limitation noted: yes/no
 - Human sign-off (high-risk only): `<name/user> - yes/no - date`
 

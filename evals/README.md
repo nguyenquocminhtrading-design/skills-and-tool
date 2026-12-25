@@ -42,6 +42,7 @@ The gate:
 3. Runs structural validation of all workflow YAMLs (parse YAML + contract outputs/no-open-questions/domain+agent checklist/independent review/high-risk sign-off gates) via `evals/validate_workflows.py`. **Prerequisite:** Python 3 + PyYAML (`python -m pip install pyyaml`); missing dependency fails the gate with an install hint.
 4. Checks guardrail invariants statically: rules/templates exist, `push_to_github.ps1` has no blind staging and includes staged-blob/symlink/binary/commit-range guards, real `git check-ignore` behavior for secrets/DOAU samples.
 5. Runs `agent-runtime/tools/tests/push-to-github.tests.ps1` in a temporary repo (DryRun purity, sensitive blocks/path bypasses, pre-staged index, explicit commit, gitlink, and local-bare-remote push path: clean-branch push, sensitive pending commit block, push/main confirmation aborts; symlink test skipped when OS privilege missing).
-6. Blocks completion when the executable graph, structural checks or push regression tests fail.
+6. Runs `python evals/test_audit_packet.py` unit tests for the compact token-budgeted audit packet builder (evidence exclusion, tier budgets, appendix split, verification digest summary, delta/state round handling).
+7. Blocks completion when the executable graph, structural checks or push regression tests fail.
 
 This gate still does **not** run project tests, lint, typecheck or build - those commands and their outputs must still be recorded in the handoff. The markdown checklists remain human-readable acceptance criteria. They cannot override a failed automated gate.

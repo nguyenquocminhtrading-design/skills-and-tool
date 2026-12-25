@@ -173,6 +173,8 @@ $coreFiles = @(
   "evals/templates/audit-report.md",
   "evals/checklists/agent-workflow.md",
   "evals/benchmarks/benchmark-log.md",
+  "evals/test_audit_packet.py",
+  "agent-runtime/tools/audit-packet.py",
   "web-design-hub/chart-design-standard/SKILL.md"
 )
 
