@@ -104,7 +104,9 @@ if (-not (Test-Path -LiteralPath $configPath)) {
       foreach ($d in $doauDirs) {
         $denied = @($perms | Where-Object { $_.action -eq "edit" -and $_.effect -eq "deny" -and $_.resource -like ("*/DOAU/" + $d + "/**") }).Count -gt 0
         if ($denied) { Pass "permission deny edit (anchored /**): DOAU/$d" } else { Fail "missing permission deny edit with /** for DOAU/$d" }
-        $shellAsked = @($perms | Where-Object { $_.action -eq "shell" -and $_.effect -eq "ask" -and $_.resource -like ("*DOAU/" + $d + "*") }).Count -gt 0
+        $genericDenied = @($perms | Where-Object { $_.action -eq "edit" -and $_.effect -eq "deny" -and ($_.resource -like ("*/" + $d + "/**") -or $_.resource -like ($d + "/**")) }).Count -gt 0
+        if ($genericDenied) { Pass "permission deny edit generic segment fallback: $d" } else { Fail "missing generic edit deny fallback for $d" }
+        $shellAsked = @($perms | Where-Object { $_.action -eq "shell" -and $_.effect -eq "ask" -and ($_.resource -like ("*DOAU/" + $d + "*") -or $_.resource -like ("*" + $d + "*")) }).Count -gt 0
         if ($shellAsked) { Pass "permission ask shell touching DOAU/$d" } else { Fail "missing permission ask shell touching DOAU/$d" }
       }
       $requiredAsks = @("git add .", "git add ./", "git add -A", "git add --all", "git add -u", "git add *", "git add -- *", "git add -- .", "git add :*", "git add :/*", "git add -f *", "git add --force *", "git stage *", "git -C * add *", "git branch -M main", "git branch -m main")
