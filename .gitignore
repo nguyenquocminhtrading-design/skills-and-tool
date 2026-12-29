@@ -30,6 +30,7 @@ DOAU_*
 # Runtime / scratch
 tmp/
 logs/
+graphify-out/
 __pycache__/
 *.pyc
 .venv/
