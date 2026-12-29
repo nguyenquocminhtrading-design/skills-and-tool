@@ -29,7 +29,8 @@ Whenever executing tasks, solving problems, or selecting tools and methodologies
 ├── evals/                       ← Layer 15: Quality checklists (Code, UI, API, Perf, Agent Workflow) + eval gate
 ├── agent-memory/                ← Layer 16: Project context, ADRs, user preferences
 ├── agent-runtime/               ← Layer 17: Always-on rules, workflows, router, templates, ledger
-└── reporting-hub/               ← Layer 18: Monthly report HTML/PPTX pipeline skills
+├── reporting-hub/               ← Layer 18: Monthly report HTML/PPTX pipeline skills
+└── graphify/                    ← Layer 19: Local codebase knowledge graph (AST-only, 0-token updates; query before grepping)
 ```
 
 ---

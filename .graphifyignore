@@ -1,0 +1,18 @@
+# Keep the hub graph focused on hub-owned code/scripts to save tokens and build time.
+# Nested reference repos / clones (huge, rarely queried from the hub graph)
+hex/
+graphify/
+paper-qa/
+ponytail/
+awesome-agent-skills/
+agent-skills/
+installed-codex-skills/
+
+# Generated / runtime / scratch content
+graphify-out/
+tmp/
+reports/
+.ruff_cache/
+node_modules/
+**/__pycache__/
+**/.git/

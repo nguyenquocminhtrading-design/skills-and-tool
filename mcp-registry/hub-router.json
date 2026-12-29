@@ -53,7 +53,7 @@
         "step_3_components": "web-design-hub/shadcn-reference/components.md",
         "step_4_animation": "web-design-hub/animation-cheatsheet/README.md",
         "step_5_eval": "evals/checklists/ui-design.md",
-        "token_rule": "cost-optimizer/diff-only-protocol.md"
+        "diff_rule": "cost-optimizer/diff-only-protocol.md"
       }
     },
     "vision_mockup_to_code": {
@@ -72,7 +72,7 @@
       "protocol": {
         "step_1_workflow": "web-design-hub/vision-to-code/workflow.md",
         "step_2_persona": "agent-personas/frontend-specialist.md",
-        "step_3_token_guide": "web-design-hub/figma-to-code/token-guide.md",
+        "step_3_design_guide": "web-design-hub/figma-to-code/token-guide.md",
         "step_4_eval": "evals/checklists/ui-design.md"
       }
     },
@@ -113,7 +113,7 @@
         "step_1_guardrails": "guardrails/hard-stops.md",
         "step_2_chain": "prompt-library/chains/bug-fix.md",
         "step_3_yagni": "ponytail/ponytail/skills/ponytail-review/SKILL.md",
-        "step_4_token_prune": "cost-optimizer/context-pruning-rules.md",
+        "step_4_context_prune": "cost-optimizer/context-pruning-rules.md",
         "step_5_output": "cost-optimizer/diff-only-protocol.md",
         "step_6_memory_log": "agent-memory/projects/<project>/bugs.md"
       }
@@ -305,6 +305,39 @@
         "step_6_visual_gate": "reporting-hub/visual-quality-gate/SKILL.md",
         "step_7_monthly_pipeline": "reporting-hub/monthly-report-pipeline/SKILL.md",
         "step_8_eval": "evals/checklists/report-deliverable.md"
+      }
+    },
+    "codebase_graph_query": {
+      "priority": 68,
+      "intent": "codebase_understanding",
+      "trigger_keywords": [
+        "graphify",
+        "knowledge graph",
+        "codebase graph",
+        "graph codebase",
+        "graphify-out",
+        "graphify query",
+        "sơ đồ codebase",
+        "kiến trúc codebase",
+        "tìm caller"
+      ],
+      "examples": [
+        "dùng graphify hỏi kiến trúc codebase",
+        "graphify query tìm luồng gọi hàm trong repo",
+        "graphify outline file này thay vì đọc cả file"
+      ],
+      "negative_keywords": ["vẽ chart", "biểu đồ doanh thu", "landing page", "cài graphify", "install graphify", "setup graphify"],
+      "persona": null,
+      "chain": null,
+      "workflow": null,
+      "skills": ["graphify"],
+      "agents": ["hub-orchestrator"],
+      "checklist": null,
+      "output_template": null,
+      "protocol": {
+        "step_1_skill": "graphify/graphify/skill-opencode.md",
+        "step_2_usage": "graphify/README.md",
+        "step_3_pruning_rule": "cost-optimizer/context-pruning-rules.md"
       }
     }
   },
